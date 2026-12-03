@@ -75,6 +75,22 @@ export default function ColaboradorDetalhePage() {
   const resolveResourceName = useResourceNameResolver();
   const canEdit = useCanEdit();
 
+  const { data: glpiCreationTicket } = useQuery({
+    queryKey: ["colaborador", "glpi_creation_ticket", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("auditoria")
+        .select("resumo")
+        .eq("entidade", "colaboradores")
+        .eq("entidade_id", id!)
+        .eq("acao", "glpi_joiner_iam_created")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return /GLPI\s+#(\d+)/i.exec(data?.resumo || "")?.[1] || null;
+    },
+  });
   const { data: atribuicoes } = usePerfilAtribuicoes(undefined, id);
   const { data: allEventos } = useEventosJML();
   const { data: perfisDisponiveis } = usePerfisAcesso();
@@ -342,7 +358,8 @@ export default function ColaboradorDetalhePage() {
         <Fact icon={Hash} label="Matrícula" value={p.matricula} mono />
         <Fact icon={UserCircle2} label="Gestor" value={gestor} to={p.gestor_id ? `/colaboradores/${p.gestor_id}` : undefined} />
         <Fact icon={CalendarDays} label="Admissão" value={admissao} />
-        <Fact icon={Sparkles} label="Origem" value={humanize(p.origem)} />
+        <Fact icon={Sparkles} label="Fonte cadastral atual" value={humanize(p.origem)} />
+        <Fact icon={History} label="Criação comprovada" value={glpiCreationTicket ? `GLPI #${glpiCreationTicket}` : "—"} />
       </div>
 
       {/* ── resumo ── */}
@@ -373,7 +390,7 @@ export default function ColaboradorDetalhePage() {
                   {([
                     ["Nome completo", p.nome, UserCircle2], ["E-mail", p.email, Mail], ["CPF", p.cpf, Hash], ["Matrícula", p.matricula, Hash],
                     ["Cargo", cargo, Briefcase], ["Área", area, Layers], ["Empresa", empresa, Building2], ["Localidade", localidade, MapPin],
-                    ["Gestor direto", gestor, UserCircle2], ["Data de admissão", admissao, CalendarDays], ["Origem do cadastro", humanize(p.origem), Sparkles], ["Login AD", p.sam_account_name, AtSign],
+                    ["Gestor direto", gestor, UserCircle2], ["Data de admissão", admissao, CalendarDays], ["Criação comprovada", glpiCreationTicket ? `GLPI #${glpiCreationTicket}` : "—", History], ["Fonte cadastral atual", humanize(p.origem), Sparkles], ["Login AD", p.sam_account_name, AtSign],
                   ] as [string, string | null | undefined, typeof Mail][]).map(([label, value, Icon]) => (
                     <div key={label} className="flex items-start gap-2">
                       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />

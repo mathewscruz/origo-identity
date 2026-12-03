@@ -481,11 +481,15 @@ export async function processCsvColab(sb: Sb, csvText: string, opts: SyncOptions
       return {
         nome: row.displayName, email, matricula: row.employID.trim(), cpf: row.Cadastro_Pessoa_Fisica || null,
         empresa_id: caches.empresa.get((row.company || "").toLowerCase()) || null,
-        cargo_id: caches.cargo.get(((row.description || row.title || "").trim()).toLowerCase()) || null,
+        // Um cadastro criado pelo GLPI/manual mantém sua proveniência e cargo
+        // definido na ferramenta; a fonte RH atualiza demais campos cadastrais.
+        cargo_id: existing?.origem !== "csv" && existing?.cargo_id
+          ? existing.cargo_id
+          : caches.cargo.get(((row.description || row.title || "").trim()).toLowerCase()) || null,
         area_id: caches.area.get((row.departmentNumber || "").toLowerCase()) || null,
         localidade_id: caches.local.get((row.Base_Local || "").toLowerCase()) || null,
         status: mapStatus(row.status), data_admissao: parseDate(row.Data_Admissao), data_desligamento: parseDate(row.Data_Rescisao),
-        origem: "csv", ultima_importacao_id: jobId, import_hash: buildFingerprint(row), sam_account_name: sam,
+        origem: existing?.origem || "csv", ultima_importacao_id: jobId, import_hash: buildFingerprint(row), sam_account_name: sam,
       };
     };
 
