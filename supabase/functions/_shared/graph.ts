@@ -22,9 +22,11 @@ export interface GraphUser {
 }
 
 export async function getGraphToken(): Promise<string> {
-  const tenantId = Deno.env.get("AZURE_TENANT_ID");
-  const clientId = Deno.env.get("AZURE_CLIENT_ID");
-  const clientSecret = Deno.env.get("AZURE_CLIENT_SECRET");
+  // via globalThis: este arquivo também é compilado pelos testes do painel, onde `Deno` não existe
+  const envGet = (k: string): string | undefined => (globalThis as { Deno?: { env: { get(key: string): string | undefined } } }).Deno?.env.get(k);
+  const tenantId = envGet("AZURE_TENANT_ID");
+  const clientId = envGet("AZURE_CLIENT_ID");
+  const clientSecret = envGet("AZURE_CLIENT_SECRET");
   if (!tenantId || !clientId || !clientSecret) throw new Error("Credenciais Azure não configuradas (AZURE_TENANT_ID/CLIENT_ID/CLIENT_SECRET)");
   const res = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, {
     method: "POST",
@@ -45,6 +47,34 @@ export function graphHeaders(token: string): Record<string, string> {
 
 export function normalizeIdentifier(value: unknown): string {
   return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+const NAME_STOP = new Set(["da", "de", "do", "das", "dos", "e"]);
+const nameTokens = (v: unknown) => normalizeIdentifier(v).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !NAME_STOP.has(w));
+
+/** Mesma pessoa pelo nome: primeiro nome igual e todos os nomes de um contidos no outro (aceita iniciais).
+ *  Sem nome de um dos lados → não é possível afirmar divergência (retorna true). */
+export function namesCompatible(a: unknown, b: unknown): boolean {
+  const ta = nameTokens(a), tb = nameTokens(b);
+  if (!ta.length || !tb.length) return true;
+  if (ta[0] !== tb[0]) return false;
+  const inc = (sh: string[], lo: string[]) => sh.every((w) => lo.includes(w) || (w.length === 1 && lo.some((x) => x.startsWith(w))));
+  return inc(ta, tb) || inc(tb, ta);
+}
+
+const emailDomain = (v: unknown) => normalizeIdentifier(v).split("@").pop() || "";
+
+/** A conta Entra é desta pessoa? Rejeita quando o e-mail do cadastro difere do UPN/mail da conta E
+ *  (o nome não bate OU o domínio difere OU é convidado #EXT#). Evita herdar a conta de quem
+ *  reaproveitou matrícula/login (homônimos, contas de loja usr.*, convidados, admin@). */
+export function accountBelongsTo(identity: { nome?: string | null; email?: string | null }, u: GraphUser): boolean {
+  const mail = normalizeIdentifier(identity.email);
+  const upn = normalizeIdentifier(u.userPrincipalName);
+  const own = new Set([upn, normalizeIdentifier(u.mail), ...(u.proxyAddresses || []).map((x) => normalizeIdentifier(String(x || "").replace(/^smtp:/i, "")))]);
+  if (mail && own.has(mail)) return true;
+  if (!namesCompatible(identity.nome, u.displayName)) return false;
+  if (mail && (upn.includes("#ext#") || emailDomain(upn) !== emailDomain(mail))) return false;
+  return true;
 }
 
 export type ResolveResult =
@@ -155,29 +185,32 @@ export type IndexMatch =
   | { status: "ambiguous"; matchedBy: string; candidates: GraphUser[] }
   | { status: "not_found" };
 
-/** Matching estrito contra o índice: entra_id → e-mail(s) → SAM → matrícula. */
+/** Matching estrito contra o índice: entra_id → e-mail(s) → SAM → matrícula.
+ *  Toda chave é validada com accountBelongsTo: SAM e employeeId são reaproveitados pelo RH e
+ *  apontavam cadastros desligados para a conta de outra pessoa. */
 export function matchEntraUser(
-  identity: { entra_id?: string | null; email?: string | null; sam_account_name?: string | null; matricula?: string | null; extraEmails?: (string | null | undefined)[] },
+  identity: { entra_id?: string | null; email?: string | null; sam_account_name?: string | null; matricula?: string | null; nome?: string | null; extraEmails?: (string | null | undefined)[] },
   idx: EntraIndex,
 ): IndexMatch {
-  if (identity.entra_id && idx.byId.has(identity.entra_id)) {
+  const mine = (u: GraphUser) => accountBelongsTo(identity, u);
+  if (identity.entra_id && idx.byId.has(identity.entra_id) && mine(idx.byId.get(identity.entra_id)!)) {
     return { status: "found", user: idx.byId.get(identity.entra_id)!, matchedBy: `entra_id:${identity.entra_id}` };
   }
   const emails = [identity.email, ...(identity.extraEmails || [])].map(normalizeIdentifier).filter(Boolean);
   for (const e of emails) {
-    const hits = idx.byEmail.get(e) || [];
+    const hits = (idx.byEmail.get(e) || []).filter(mine);
     if (hits.length === 1) return { status: "found", user: hits[0], matchedBy: `email:${e}` };
     if (hits.length > 1) return { status: "ambiguous", matchedBy: `email:${e}`, candidates: hits };
   }
   const sam = normalizeIdentifier(identity.sam_account_name);
   if (sam) {
-    const hits = idx.bySam.get(sam) || [];
+    const hits = (idx.bySam.get(sam) || []).filter(mine);
     if (hits.length === 1) return { status: "found", user: hits[0], matchedBy: `sam:${sam}` };
     if (hits.length > 1) return { status: "ambiguous", matchedBy: `sam:${sam}`, candidates: hits };
   }
   const mat = normalizeIdentifier(identity.matricula);
   if (mat && !mat.startsWith("sem_mat_")) {
-    const hits = idx.byEmployee.get(mat) || [];
+    const hits = (idx.byEmployee.get(mat) || []).filter(mine);
     if (hits.length === 1) return { status: "found", user: hits[0], matchedBy: `employeeId:${mat}` };
     if (hits.length > 1) return { status: "ambiguous", matchedBy: `employeeId:${mat}`, candidates: hits };
   }

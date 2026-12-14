@@ -13,7 +13,7 @@
 // Roda em background (EdgeRuntime.waitUntil) e reporta em sync_jobs (tipo='reconcile_identities').
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireRoleOrService } from "../_shared/auth.ts";
-import { getGraphToken, fetchAllGraphUsers, buildEntraIndex, matchEntraUser, normalizeIdentifier, type GraphUser } from "../_shared/graph.ts";
+import { getGraphToken, fetchAllGraphUsers, buildEntraIndex, matchEntraUser, normalizeIdentifier, type GraphUser, accountBelongsTo } from "../_shared/graph.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -66,6 +66,9 @@ async function runReconciliation(sb: Sb, jobId: string, operador: string) {
     const matchOf = new Map<string, GraphUser>();
     const linkUpdates: { id: string; entra_id: string }[] = [];
     const usedEntraIds = new Set(colabs.map((c) => c.entra_id).filter(Boolean) as string[]);
+    // dono atual de cada conta (cadastro não desligado que já a tem vinculada)
+    const ownerByEntra = new Map<string, string>();
+    for (const c of colabs) if (c.entra_id && c.status !== "desligado" && c.status !== "inativo") ownerByEntra.set(c.entra_id, c.id);
     for (const c of colabs) {
       const m = matchEntraUser(c, idx);
       if (m.status === "found") {
@@ -151,7 +154,9 @@ async function runReconciliation(sb: Sb, jobId: string, operador: string) {
       for (const a of data || []) activeAtrib.set(a.colaborador_id, (activeAtrib.get(a.colaborador_id) || 0) + 1);
     }
     for (const c of desligados) {
-      const u = matchOf.get(c.id) || (c.entra_id ? idx.byId.get(c.entra_id) : undefined);
+      let u = matchOf.get(c.id) || (c.entra_id && idx.byId.has(c.entra_id) && accountBelongsTo(c, idx.byId.get(c.entra_id)!) ? idx.byId.get(c.entra_id) : undefined);
+      // Nunca desabilitar a conta vinculada a outro colaborador ativo (matrícula/login reaproveitados).
+      if (u && ownerByEntra.has(u.id) && ownerByEntra.get(u.id) !== c.id) { stats.desligados_conta_de_outro = (stats.desligados_conta_de_outro || 0) + 1; u = undefined; }
       const target = c.email || c.sam_account_name || u?.userPrincipalName || null;
       if (u && u.accountEnabled !== false && target) {
         await insertQueue(sb, {

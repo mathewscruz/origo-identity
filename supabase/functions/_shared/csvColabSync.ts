@@ -279,6 +279,17 @@ export function generateCorporateEmail(displayName: string, domain: string, exis
 }
 
 // ─── Pré-checagem de existência no Entra (evita create_if_not_exists inútil) ─
+const NAME_STOP = new Set(["da", "de", "do", "das", "dos", "e"]);
+const nameTokens = (v: unknown) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !NAME_STOP.has(w));
+/** Mesma regra de _shared/graph.ts namesCompatible (duplicada: este módulo não importa nada). */
+export function namesCompatible(a: unknown, b: unknown): boolean {
+  const ta = nameTokens(a), tb = nameTokens(b);
+  if (!ta.length || !tb.length) return true;
+  if (ta[0] !== tb[0]) return false;
+  const inc = (sh: string[], lo: string[]) => sh.every((w) => lo.includes(w) || (w.length === 1 && lo.some((x) => x.startsWith(w))));
+  return inc(ta, tb) || inc(tb, ta);
+}
+
 async function preCheckEntraExistence(identities: { email: string | null; sam: string | null }[]): Promise<Map<string, string>> {
   const found = new Map<string, string>();
   const envGet = (k: string): string | undefined => (globalThis as { Deno?: { env: { get(key: string): string | undefined } } }).Deno?.env.get(k);
@@ -298,12 +309,13 @@ async function preCheckEntraExistence(identities: { email: string | null; sam: s
     for (const batch of chunk(values, 15)) {
       const filter = batch.map((v) => build(v.replace(/'/g, "''"))).join(" or ");
       try {
-        const res = await fetch(`https://graph.microsoft.com/v1.0/users?$filter=${encodeURIComponent(filter)}&$select=id,mail,userPrincipalName,onPremisesSamAccountName&$top=999`, { headers });
+        const res = await fetch(`https://graph.microsoft.com/v1.0/users?$filter=${encodeURIComponent(filter)}&$select=id,mail,userPrincipalName,onPremisesSamAccountName,displayName&$top=999`, { headers });
         if (!res.ok) { await res.text(); continue; }
         for (const u of (await res.json()).value || []) {
           if (u.mail) found.set(u.mail.toLowerCase(), u.id);
           if (u.userPrincipalName) found.set(u.userPrincipalName.toLowerCase(), u.id);
           if (u.onPremisesSamAccountName) found.set(`sam:${u.onPremisesSamAccountName.toLowerCase()}`, u.id);
+          if (u.displayName) found.set(`dn:${u.id}`, u.displayName);
         }
       } catch { /* ignore */ }
     }
@@ -638,7 +650,10 @@ export async function processCsvColab(sb: Sb, csvText: string, opts: SyncOptions
     for (const ins of inserted) {
       await sb.from("eventos_jml").insert({ tipo: "joiner", status: "executado", colaborador_id: ins.id, colaborador_nome: ins.data.nome, origem: "importacao_csv", dados_depois: { matricula: ins.data.matricula, status: ins.data.status } });
       if (ins.data.status !== "ativo") continue; // histórico/desligado importado: não cria conta
-      const found = (ins.data.email && entraExisting.get(ins.data.email.toLowerCase())) || (ins.data.sam_account_name && entraExisting.get(`sam:${ins.data.sam_account_name.toLowerCase()}`));
+      const byMail = ins.data.email ? entraExisting.get(ins.data.email.toLowerCase()) : undefined;
+      const bySam = ins.data.sam_account_name ? entraExisting.get(`sam:${ins.data.sam_account_name.toLowerCase()}`) : undefined;
+      // login (SAM) reaproveitado por outra pessoa: só vincula pelo SAM se o nome da conta for compatível
+      const found = byMail || (bySam && namesCompatible(ins.data.nome, entraExisting.get(`dn:${bySam}`)) ? bySam : undefined);
       if (found) await sb.from("colaboradores").update({ entra_id: found }).eq("id", ins.id).is("entra_id", null);
       else if (ins.data.sam_account_name) {
         const parts = (ins.data.nome || "").split(" ");
