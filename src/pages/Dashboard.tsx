@@ -3,6 +3,7 @@ import { QUEUE_ERROR_LABELS } from "@/lib/queueErrorLabels";
 import { Button } from "@/components/ui/button";
 import QueryState from "@/components/QueryState";
 import { completedQueueLink } from "@/lib/dashboardFilters";
+import { pendingTotal, type PendingCounts } from "@/lib/precisaDeVoce";
 import PeopleLifecycleChart from "@/components/PeopleLifecycleChart";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -143,6 +144,25 @@ function BarsPanel({ title, rows }: { title: string; rows: { label: string; valu
   );
 }
 
+function PrecisaDeVoceLink() {
+  const { data } = useQuery({
+    queryKey: ["precisa_de_voce"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as Row).rpc("precisa_de_voce");
+      if (error) throw error;
+      return (data ?? {}) as PendingCounts;
+    },
+    refetchInterval: 60000,
+  });
+  const total = pendingTotal(data);
+  if (!data) return null;
+  return (
+    <Button variant="outline" asChild>
+      <Link to="/precisa-de-voce">Precisa de você{total > 0 && <Badge className="ml-2 bg-warning text-warning-foreground hover:bg-warning">{total.toLocaleString("pt-BR")}</Badge>}<ChevronRight className="ml-1 h-4 w-4" /></Link>
+    </Button>
+  );
+}
+
 /* ── pendências de governança ── */
 function GovernanceList({ m, loading }: { m: Row; loading: boolean }) {
   const { data: gaps } = useQuery({
@@ -165,7 +185,7 @@ function GovernanceList({ m, loading }: { m: Row; loading: boolean }) {
     { icon: ShieldAlert, label: "Conflitos de acesso (SoD)", value: m?.sod_violacoes ?? 0, to: "/sod?aba=violacoes", tone: "destructive" },
     { icon: KeyRound, label: "Licenças críticas", value: m?.licencas_criticas ?? 0, to: "/licencas", tone: "warning" },
     { icon: Users, label: "Contas órfãs no Entra", value: m?.fila_orfaos ?? 0, to: "/fila-provisionamento?tab=aprovacao&action=review_orphan_entra", tone: "warning" },
-    { icon: FileSpreadsheet, label: "RH: precisa de você", value: m?.quarentena ?? 0, to: "/colaboradores/quarentena", tone: "warning" },
+    { icon: FileSpreadsheet, label: "RH: precisa de você", value: m?.quarentena ?? 0, to: "/precisa-de-voce", tone: "warning" },
     { icon: Users, label: "Ativos sem conta Entra", value: m?.colab_sem_entra ?? 0, to: "/colaboradores?status=ativo&pendencia=sem_entra", tone: "info" },
     { icon: Users, label: "Ativos sem cargo", value: m?.colab_sem_cargo ?? 0, to: "/colaboradores?status=ativo&pendencia=sem_cargo", tone: "muted" },
     { icon: Bot, label: "Contas de serviço sem dono", value: Number(gaps?.contas_sem_dono) || 0, to: "/contas-servico?filtro=sem_dono", tone: "destructive" },
@@ -268,6 +288,7 @@ export default function Dashboard() {
           <h1 className="text-[28px] font-semibold tracking-tight">{primeiroNome ? `Olá, ${primeiroNome}` : "Olá"}</h1>
           <p className="text-base text-muted-foreground">Governança de Identidades</p>
         </div>
+        <PrecisaDeVoceLink />
       </div>
 
       <QueryState loading={isLoading} error={metricsError || (!isLoading && !m ? new Error("Métricas indisponíveis") : null)} retry={retryMetrics}>

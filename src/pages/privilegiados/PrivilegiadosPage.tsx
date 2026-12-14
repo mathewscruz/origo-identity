@@ -1,4 +1,4 @@
-import { TableSkeletonRows } from "@/components/LoadingSkeleton";
+import { LoadingSkeleton, TableSkeletonRows } from "@/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,8 @@ import { useNavigate } from "react-router-dom";
 import TablePagination from "@/components/TablePagination";
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
+import MetricStrip from "@/components/MetricStrip";
+import DetailPanel from "@/components/DetailPanel";
 
 const PAGE_SIZE = 15;
 
@@ -71,7 +73,7 @@ export default function PrivilegiadosPage() {
     },
   });
 
-  const { data: roleMembers } = useQuery({
+  const { data: roleMembers, isLoading: membersLoading } = useQuery({
     queryKey: ["entra-role-members", selectedRole?.id],
     enabled: !!selectedRole,
     queryFn: async () => {
@@ -185,13 +187,13 @@ export default function PrivilegiadosPage() {
         </>}
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Roles</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{totalRoles}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Privilegiadas</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-amber-500">{privilegedRoles}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Atribuições</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{totalAssignments}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Elegíveis PIM</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-blue-600">{eligibleCount}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Ativos PIM</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-amber-600">{activePimCount}</div></CardContent></Card>
-      </div>
+      <MetricStrip loading={isLoading} items={[
+        { label: "Roles", value: totalRoles },
+        { label: "Privilegiadas", value: privilegedRoles, tone: "warning" },
+        { label: "Atribuições", value: totalAssignments },
+        { label: "Elegíveis PIM", value: eligibleCount, tone: "primary" },
+        { label: "Ativos PIM", value: activePimCount, tone: activePimCount ? "warning" : "default" },
+      ]} />
 
       <div className="flex items-center gap-4 flex-wrap">
         <div className="relative flex-1 max-w-sm">
@@ -213,13 +215,14 @@ export default function PrivilegiadosPage() {
         </div>
       </div>
 
-      <Card>
+      <div className="flex items-start gap-5">
+      <Card className="min-w-0 flex-1">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Função</TableHead>
-                <TableHead className="hidden md:table-cell">Descrição</TableHead>
+                <TableHead className={selectedRole ? "hidden" : "hidden md:table-cell"}>Descrição</TableHead>
                 <TableHead>Privilegiado</TableHead>
                 <TableHead>Atribuições</TableHead>
                 <TableHead>Tipo</TableHead>
@@ -236,14 +239,14 @@ export default function PrivilegiadosPage() {
                 const count = memberCountMap.get(role.id) || 0;
                 const types = typeCountMap.get(role.id);
                 return (
-                  <TableRow key={role.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedRole(role)}>
+                  <TableRow key={role.id} className={`cursor-pointer hover:bg-muted/50 ${selectedRole?.id === role.id ? "bg-primary/5" : ""}`} onClick={() => setSelectedRole(selectedRole?.id === role.id ? null : role)}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         {role.is_privileged ? <ShieldAlert className="h-4 w-4 text-amber-500" /> : <Shield className="h-4 w-4 text-muted-foreground" />}
                         {role.nome}
                       </div>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell text-muted-foreground text-sm max-w-md truncate">{role.descricao || "—"}</TableCell>
+                    <TableCell className={`${selectedRole ? "hidden" : "hidden md:table-cell"} text-muted-foreground text-sm max-w-md truncate`}>{role.descricao || "—"}</TableCell>
                     <TableCell>
                       {role.is_privileged ? <Badge className="bg-amber-100 text-amber-800 border-amber-300">Sim</Badge> : <Badge variant="outline">Não</Badge>}
                     </TableCell>
@@ -266,65 +269,50 @@ export default function PrivilegiadosPage() {
         </CardContent>
       </Card>
 
-      {filtered.length > PAGE_SIZE && <TablePagination currentPage={page} totalItems={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} />}
+      {selectedRole && (
+        <DetailPanel onClose={() => setSelectedRole(null)}>
+          <p className="flex items-center gap-2 pr-8 text-lg font-semibold">
+            {selectedRole.is_privileged ? <ShieldAlert className="h-5 w-5 shrink-0 text-warning" /> : <Shield className="h-5 w-5 shrink-0" />}
+            {selectedRole.nome}
+          </p>
+          {selectedRole.descricao && <p className="mt-1 text-sm text-muted-foreground">{selectedRole.descricao}</p>}
+          <p className="mb-3 mt-6 text-sm font-semibold">Membros{membersLoading ? "" : ` (${roleMembers?.length || 0})`}</p>
+          {membersLoading ? <LoadingSkeleton variant="list" rows={4} /> : !roleMembers || roleMembers.length === 0 ? (
+            <EmptyState message="Nenhum membro atribuído a esta role." />
+          ) : (
+            <ul className="divide-y">
+              {roleMembers.map((m: any) => {
+                const typeLabel = m.assignment_type === "elegivel" ? "Elegível PIM" : m.assignment_type === "ativo_pim" ? "Ativo PIM" : "Permanente";
+                const typeClass = m.assignment_type === "elegivel" ? "border-info/40 text-info" : m.assignment_type === "ativo_pim" ? "border-warning/40 text-warning" : "";
+                return (
+                  <li key={m.id} className="py-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{m.user_display_name || "—"}</p>
+                        <p className="truncate text-xs text-muted-foreground">{m.user_email || "—"}</p>
+                      </div>
+                      <Badge variant="outline" className={`shrink-0 ${typeClass}`}>{typeLabel}</Badge>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{m.end_at ? `até ${new Date(m.end_at).toLocaleDateString("pt-BR")}` : m.start_at ? `desde ${new Date(m.start_at).toLocaleDateString("pt-BR")}` : ""}</span>
+                      {m.colaborador_id ? (
+                        <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate(`/colaboradores/${m.colaborador_id}`)}><LinkIcon className="mr-1 h-3.5 w-3.5" />Colaborador</Button>
+                      ) : knownSet.has(m.user_entra_id) ? (
+                        <Badge variant="outline">Conta administrativa</Badge>
+                      ) : (
+                        <Badge variant="outline" className="border-warning/40 text-warning">Não vinculado</Badge>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </DetailPanel>
+      )}
+      </div>
 
-      {/* Role members dialog */}
-      <Dialog open={!!selectedRole} onOpenChange={(o) => !o && setSelectedRole(null)}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selectedRole?.is_privileged ? <ShieldAlert className="h-5 w-5 text-amber-500" /> : <Shield className="h-5 w-5" />}
-              {selectedRole?.nome}
-            </DialogTitle>
-            {selectedRole?.descricao && <p className="text-sm text-muted-foreground mt-1">{selectedRole.descricao}</p>}
-          </DialogHeader>
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Membros ({roleMembers?.length || 0})</h3>
-            {!roleMembers || roleMembers.length === 0 ? (
-              <EmptyState message="Nenhum membro atribuído a esta role." />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>E-mail</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Janela</TableHead>
-                    <TableHead>Vínculo</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {roleMembers.map((m: any) => {
-                    const typeLabel = m.assignment_type === "elegivel" ? "Elegível PIM" : m.assignment_type === "ativo_pim" ? "Ativo PIM" : "Permanente";
-                    const typeClass = m.assignment_type === "elegivel" ? "border-blue-300 text-blue-700" : m.assignment_type === "ativo_pim" ? "border-amber-300 text-amber-700" : "";
-                    return (
-                      <TableRow key={m.id}>
-                        <TableCell className="font-medium">{m.user_display_name || "—"}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{m.user_email || "—"}</TableCell>
-                        <TableCell><Badge variant="outline" className={typeClass}>{typeLabel}</Badge></TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {m.end_at ? `até ${new Date(m.end_at).toLocaleDateString("pt-BR")}` : m.start_at ? `desde ${new Date(m.start_at).toLocaleDateString("pt-BR")}` : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {m.colaborador_id ? (
-                            <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => { setSelectedRole(null); navigate(`/colaboradores/${m.colaborador_id}`); }}>
-                              <LinkIcon className="h-3.5 w-3.5 mr-1" />Colaborador
-                            </Button>
-                          ) : knownSet.has(m.user_entra_id) ? (
-                            <Badge variant="outline" className="border-slate-400 text-slate-700">Conta administrativa</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-amber-600 border-amber-300">Não vinculado</Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {filtered.length > PAGE_SIZE && <TablePagination currentPage={page} totalItems={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} />}
 
       {/* Known admin accounts dialog */}
       <Dialog open={adminOpen} onOpenChange={setAdminOpen}>

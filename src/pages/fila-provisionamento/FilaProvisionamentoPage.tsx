@@ -1,4 +1,4 @@
-import { awaitsHermesUpdate, completeImplicitPriorSteps, isIgnoredStep, stepOrder, JOINER_STEPS, LEAVER_STEPS, STALLED_REASON } from "@/lib/iamSequence";
+import { completeImplicitPriorSteps, isIgnoredStep, stepOrder, JOINER_STEPS, LEAVER_STEPS, STALLED_REASON } from "@/lib/iamSequence";
 import { queueErrorLabel } from "@/lib/queueErrorLabels";
 import { completedQueueLink, queueStatuses } from "@/lib/dashboardFilters";
 import QueryState from "@/components/QueryState";
@@ -353,7 +353,6 @@ export default function FilaProvisionamentoPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{actionLabel(item.action_type)}</span>
                     <Badge variant="outline" className={`text-[10px] ${st?.className}`}>{isIgnoredStep(item) ? "Ignorado" : statusLabel(item.status)}</Badge>
-                    {awaitsHermesUpdate(item) && <Badge variant="outline" className="border-warning/30 bg-warning/10 text-[10px] text-warning">Aguardando atualização do Hermes</Badge>}
                   </div>
                   {resource && <p className="truncate text-xs text-muted-foreground">{resource}</p>}
                   <p className="text-[11px] text-muted-foreground">{new Date(item.created_at).toLocaleString("pt-BR")} · {item.requested_by || "—"}{item.retry_count ? ` · ${item.retry_count} tentativa(s)` : ""}</p>

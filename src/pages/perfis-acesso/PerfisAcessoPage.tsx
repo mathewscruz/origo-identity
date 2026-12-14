@@ -27,6 +27,7 @@ import { logAuditoria } from "@/lib/auditLogger";
 import EmptyState from "@/components/EmptyState";
 import SortableHeader, { SortDirection, useSortableData } from "@/components/SortableHeader";
 import PageHeader from "@/components/PageHeader";
+import { AutoUpdatedHint } from "@/components/AutoUpdatedHint";
 import { humanize } from "@/lib/labels";
 
 interface PerfilForm {
@@ -281,7 +282,7 @@ export default function PerfisAcessoPage() {
     <div className="space-y-6">
       <PageHeader
         title="Perfis de Acesso"
-        description="Perfis baseados em cargo com múltiplas aplicações vinculadas"
+        description={<>Perfis baseados em cargo com múltiplas aplicações vinculadas. <AutoUpdatedHint tasks="sync-entra-groups" /></>}
         actions={<>
           <div><Button onClick={openNew}><Plus className="mr-1 h-4 w-4" />Novo Perfil</Button></div>
         </>}

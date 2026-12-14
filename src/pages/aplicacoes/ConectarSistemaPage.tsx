@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export default function ConectarSistemaPage() {
     },
     enabled: !!id,
   });
-  if (!id || isLoading) return <div className="flex items-center gap-2 p-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>;
+  if (!id || isLoading) return <LoadingSkeleton variant="panel" rows={8} />;
   return <ConectarSistema key={id} id={id} initial={historico ?? []} />;
 }
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import DetailPanel from "@/components/DetailPanel";
 import TablePagination from "@/components/TablePagination";
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
@@ -92,7 +92,8 @@ export default function AuditoriaPage() {
         </div>
       </div>
 
-      <Card><CardContent className="p-0">
+      <div className="flex items-start gap-5">
+      <Card className="min-w-0 flex-1"><CardContent className="p-0">
         {isLoading && rows.length === 0 ? (
           <div className="space-y-3 p-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
         ) : rows.length === 0 ? (
@@ -107,13 +108,13 @@ export default function AuditoriaPage() {
               </tr></thead>
               <tbody>
                 {rows.map((a) => (
-                  <tr key={a.id} className="border-b last:border-0 hover:bg-muted/40">
+                  <tr key={a.id} onClick={() => setSelected(selected?.id === a.id ? null : a)} className={`cursor-pointer border-b last:border-0 hover:bg-muted/40 ${selected?.id === a.id ? "bg-primary/5" : ""}`}>
                     <td className="p-3 whitespace-nowrap font-mono text-xs text-muted-foreground">{new Date(a.timestamp).toLocaleString("pt-BR")}</td>
                     <td className="p-3 text-xs text-muted-foreground max-w-[180px] truncate">{a.operador || "—"}</td>
                     <td className="p-3 font-medium">{humanize(a.acao)}</td>
                     <td className="p-3 hidden md:table-cell"><Badge variant="outline" className={entidadeColors[a.entidade] || ""}>{humanize(a.entidade)}</Badge></td>
                     <td className="p-3 text-xs text-muted-foreground max-w-[420px] truncate" title={a.resumo || ""}>{a.resumo || "—"}</td>
-                    <td className="p-3"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelected(a)}><Eye className="h-3.5 w-3.5" /></Button></td>
+                    <td className="p-3 text-muted-foreground"><Eye className="h-3.5 w-3.5" /></td>
                   </tr>
                 ))}
               </tbody>
@@ -121,23 +122,20 @@ export default function AuditoriaPage() {
           </div>
         )}
       </CardContent></Card>
+      {selected && (
+        <DetailPanel onClose={() => setSelected(null)}>
+          <p className="pr-8 text-lg font-semibold">{humanize(selected.acao)}</p>
+          <p className="text-sm text-muted-foreground">{new Date(selected.timestamp).toLocaleString("pt-BR")}</p>
+          <div className="mt-5 space-y-4 text-sm">
+            <div><p className="text-xs text-muted-foreground">Operador</p><p className="break-all">{selected.operador || "—"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Entidade</p><p>{humanize(selected.entidade)}</p>{selected.entidade_id && <p className="break-all font-mono text-xs text-muted-foreground">{selected.entidade_id}</p>}</div>
+            <div><p className="text-xs text-muted-foreground">Resumo</p><p>{selected.resumo || "—"}</p></div>
+            {selected.detalhes && <div><p className="mb-1 text-xs text-muted-foreground">Detalhes</p><pre className="max-h-[420px] overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(selected.detalhes, null, 2)}</pre></div>}
+          </div>
+        </DetailPanel>
+      )}
+      </div>
       <TablePagination totalItems={total} pageSize={pageSize} currentPage={page} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>{humanize(selected?.acao)} · {selected ? new Date(selected.timestamp).toLocaleString("pt-BR") : ""}</DialogTitle></DialogHeader>
-          {selected && (
-            <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-xs text-muted-foreground">Operador</p><p>{selected.operador || "—"}</p></div>
-                <div><p className="text-xs text-muted-foreground">Entidade</p><p>{humanize(selected.entidade)}{selected.entidade_id ? <span className="ml-1 font-mono text-xs text-muted-foreground">{selected.entidade_id}</span> : null}</p></div>
-              </div>
-              <div><p className="text-xs text-muted-foreground">Resumo</p><p>{selected.resumo || "—"}</p></div>
-              {selected.detalhes && <div><p className="mb-1 text-xs text-muted-foreground">Detalhes</p><pre className="max-h-[360px] overflow-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(selected.detalhes, null, 2)}</pre></div>}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

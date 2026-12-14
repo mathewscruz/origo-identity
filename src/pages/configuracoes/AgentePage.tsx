@@ -10,6 +10,7 @@ import { useAgentStatus, useParametro } from "@/hooks/useOrigoData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsSuperAdmin } from "@/hooks/useRole";
 import { useToast } from "@/hooks/use-toast";
+import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -179,13 +180,14 @@ export default function AgentePage() {
         </CardContent>
       </Card>
 
-      <AlertDialog open={confirmPause} onOpenChange={setConfirmPause}>
-        <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Pausar o Hermes?</AlertDialogTitle>
-            <AlertDialogDescription>O agente para de executar itens da fila e rotinas até ser retomado. Ele continua enviando sinal de vida. Use em emergência.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={togglePause}>Pausar</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmImpactDialog open={confirmPause} onOpenChange={setConfirmPause}
+        title="Pausar o Hermes?"
+        description="Use em emergência. O agente continua enviando sinal de vida."
+        impacts={[
+          { icon: Pause, title: "A fila para de ser executada", detail: "Criações, desligamentos e acessos ficam aguardando até retomar." },
+          { icon: PlayCircle, title: "Rotinas e atualizações automáticas param", detail: "Importação do RH, revisões, exceções e sincronizações." },
+        ]}
+        confirmLabel="Pausar agente" confirmIcon={Pause} onConfirm={togglePause} />
     </div>
   );
 }

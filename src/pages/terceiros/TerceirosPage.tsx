@@ -19,7 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useTerceiros, useParametro } from "@/hooks/useOrigoData";
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
+import MetricStrip from "@/components/MetricStrip";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { UserCheck, CalendarClock, ShieldAlert } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import TablePagination, { usePagination } from "@/components/TablePagination";
@@ -193,12 +194,12 @@ export default function TerceirosPage() {
         actions={<div><Button onClick={openNew}><Plus className="mr-1 h-4 w-4" />Novo Terceiro</Button></div>}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Ativos" value={list.filter((t: any) => t.ativo).length} icon={UserCheck} tone="success" active={statusFilter === "ativo"} onClick={() => setStatusF("ativo")} />
-        <StatCard label="Vencendo em 30 dias" value={list.filter((t: any) => { const d = diasRestantes(t.contrato_fim); return t.ativo && d >= 0 && d <= 30; }).length} icon={CalendarClock} tone="warning" hint={vencendo7d > 0 ? `${vencendo7d} em 7 dias` : undefined} />
-        <StatCard label="Contrato vencido" value={list.filter((t: any) => t.ativo && t.contrato_fim && diasRestantes(t.contrato_fim) < 0).length} icon={AlertTriangle} tone="destructive" hint="desligados no próximo ciclo" />
-        <StatCard label="Críticos" value={list.filter((t: any) => t.ativo && t.criticidade === "critica").length} icon={ShieldAlert} tone="info" />
-      </div>
+      <MetricStrip loading={isLoading} items={[
+        { label: "Ativos", value: list.filter((t: any) => t.ativo).length, tone: "primary", active: statusFilter === "ativo", onClick: () => setStatusF("ativo") },
+        { label: "Vencendo em 30 dias", value: list.filter((t: any) => { const d = diasRestantes(t.contrato_fim); return t.ativo && d >= 0 && d <= 30; }).length, tone: "warning" },
+        { label: "Contrato vencido", value: list.filter((t: any) => t.ativo && t.contrato_fim && diasRestantes(t.contrato_fim) < 0).length, tone: "danger" },
+        { label: "Críticos", value: list.filter((t: any) => t.ativo && t.criticidade === "critica").length },
+      ]} />
 
       {canEdit && sugestoes.length > 0 && (
         <div className="rounded-md border border-dashed p-3 text-sm">
@@ -252,9 +253,9 @@ export default function TerceirosPage() {
       </CardContent></Card>
       <TablePagination totalItems={filtered.length} pageSize={pageSize} currentPage={safePage} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg"><DialogHeader><DialogTitle>{editing ? "Editar Terceiro" : "Novo Terceiro"}</DialogTitle></DialogHeader>
-          <div className="space-y-4">
+      <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
+        <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-lg"><SheetHeader className="mb-5"><SheetTitle>{editing ? "Editar Terceiro" : "Novo Terceiro"}</SheetTitle></SheetHeader>
+          <div className="flex-1 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2"><Label>Nome completo *</Label><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
               <div className="space-y-2"><Label>Empresa *</Label><Input value={form.empresa_terceira} onChange={(e) => setForm({ ...form, empresa_terceira: e.target.value })} /></div>
@@ -303,9 +304,9 @@ export default function TerceirosPage() {
               </div>
             )}
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <SheetFooter className="mt-6 gap-2"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button></SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmImpactDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}
         title={`Desligar ${((terceiros ?? []) as { id: string; nome: string }[]).find((t) => t.id === deleteId)?.nome ?? "terceiro"}?`}

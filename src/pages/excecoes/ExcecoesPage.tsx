@@ -22,6 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import EmptyState from "@/components/EmptyState";
 import { sendNotificationEmail } from "@/lib/sendNotificationEmail";
 import PageHeader from "@/components/PageHeader";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import MetricStrip from "@/components/MetricStrip";
 
 const statusColors: Record<string, string> = {
   pendente: "bg-warning/15 text-warning border-warning/30",
@@ -234,25 +236,12 @@ export default function ExcecoesPage() {
       />
 
 
-      {/* Counters */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <Clock className="h-5 w-5 text-warning" />
-          <div><p className="text-2xl font-bold">{counts.pendentes}</p><p className="text-xs text-muted-foreground">Pendentes</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <ShieldCheck className="h-5 w-5 text-success" />
-          <div><p className="text-2xl font-bold">{counts.aprovadas}</p><p className="text-xs text-muted-foreground">Aprovadas</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <ShieldX className="h-5 w-5 text-destructive" />
-          <div><p className="text-2xl font-bold">{counts.rejeitadas}</p><p className="text-xs text-muted-foreground">Rejeitadas</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-          <div><p className="text-2xl font-bold">{counts.expiradas}</p><p className="text-xs text-muted-foreground">Expiradas</p></div>
-        </CardContent></Card>
-      </div>
+<MetricStrip items={[
+        { label: "Pendentes", value: counts.pendentes, tone: counts.pendentes ? "warning" : "default" },
+        { label: "Aprovadas", value: counts.aprovadas, tone: "primary" },
+        { label: "Rejeitadas", value: counts.rejeitadas },
+        { label: "Expiradas", value: counts.expiradas },
+      ]} />
 
       {/* Search */}
       <div className="relative max-w-sm">
@@ -324,12 +313,12 @@ export default function ExcecoesPage() {
       </Tabs>
 
       {/* New Exception Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Nova Exceção</DialogTitle>
+      <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
+        <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-lg">
+          <SheetHeader className="mb-5">
+            <SheetTitle>Nova Exceção</SheetTitle>
             <DialogDescription>Solicite uma exceção para um colaborador</DialogDescription>
-          </DialogHeader>
+          </SheetHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Tipo de Exceção</Label>
@@ -385,9 +374,9 @@ export default function ExcecoesPage() {
               {formTipoExcecao === "manter_ativo" && <p className="text-xs text-muted-foreground">Após esta data, a exceção expira e o sistema poderá desativar o colaborador normalmente.</p>}
             </div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={handleCreate}>Solicitar</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <SheetFooter className="mt-6 gap-2"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={handleCreate}>Solicitar</Button></SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       {/* Decision Confirmation Dialog */}
       <Dialog open={!!decisionDialog} onOpenChange={(open) => { if (!open) { setDecisionDialog(null); setDecisionComment(""); } }}>

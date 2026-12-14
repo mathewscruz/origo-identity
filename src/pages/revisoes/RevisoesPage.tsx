@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import TablePagination, { usePagination } from "@/components/TablePagination";
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
+import MetricStrip from "@/components/MetricStrip";
 import { useAplicacoes, useColaboradores, useRevisoes, useTerceiros, useParametro } from "@/hooks/useOrigoData";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeFunction } from "@/lib/invokeFunction";
@@ -164,12 +164,13 @@ export default function RevisoesPage() {
         actions={canEdit && <div><Button onClick={() => setDialogOpen(true)}><Plus className="mr-1 h-4 w-4" />Nova campanha</Button></div>}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Em andamento" value={abertas.length} icon={Hourglass} tone="info" active={statusFilter === "em_andamento"} onClick={() => { setStatusFilter(statusFilter === "em_andamento" ? "todas" : "em_andamento"); setPage(1); }} hint={`${itensPendentes} acesso(s) sem decisão`} />
-        <StatCard label="Atrasadas" value={atrasadas.length} icon={CalendarClock} tone={atrasadas.length ? "destructive" : "success"} active={statusFilter === "atrasadas"} onClick={() => { setStatusFilter(statusFilter === "atrasadas" ? "todas" : "atrasadas"); setPage(1); }} hint="prazo vencido com itens pendentes" />
-        <StatCard label="Concluídas (90 dias)" value={concluidas90} icon={CheckCircle2} tone="success" active={statusFilter === "concluida"} onClick={() => { setStatusFilter(statusFilter === "concluida" ? "todas" : "concluida"); setPage(1); }} />
-        <StatCard label="Campanhas" value={list.length} icon={ClipboardCheck} tone="primary" active={statusFilter === "todas"} onClick={() => { setStatusFilter("todas"); setPage(1); }} />
-      </div>
+      <MetricStrip items={[
+        { label: "Em andamento", value: abertas.length, tone: "primary", active: statusFilter === "em_andamento", onClick: () => { setStatusFilter(statusFilter === "em_andamento" ? "todas" : "em_andamento"); setPage(1); } },
+        { label: "Atrasadas", value: atrasadas.length, tone: atrasadas.length ? "danger" : "default", active: statusFilter === "atrasadas", onClick: () => { setStatusFilter(statusFilter === "atrasadas" ? "todas" : "atrasadas"); setPage(1); } },
+        { label: "Acessos sem decisão", value: itensPendentes, tone: itensPendentes ? "warning" : "default" },
+        { label: "Concluídas (90 dias)", value: concluidas90, active: statusFilter === "concluida", onClick: () => { setStatusFilter(statusFilter === "concluida" ? "todas" : "concluida"); setPage(1); } },
+        { label: "Campanhas", value: list.length, active: statusFilter === "todas", onClick: () => { setStatusFilter("todas"); setPage(1); } },
+      ]} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative max-w-sm flex-1 min-w-[220px]">

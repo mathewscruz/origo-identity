@@ -3407,6 +3407,13 @@ export type Database = {
         Returns: Json
       }
       audit_operador: { Args: Record<PropertyKey, never>; Returns: string }
+      cargo_pessoas_ativas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cargo_id: string
+          pessoas: number
+        }[]
+      }
       claim_iam_queue_items: {
         Args: {
           p_action_types?: string[]
@@ -3512,6 +3519,10 @@ export type Database = {
           p_motivo?: string
           p_operador?: string
         }
+        Returns: Json
+      }
+      conta_servico_definir_dono_lote: {
+        Args: { p_dono: string; p_ids: string[]; p_operador?: string }
         Returns: Json
       }
       conta_servico_mover_de_terceiro: {
@@ -3785,6 +3796,7 @@ export type Database = {
         }
         Returns: Json
       }
+      precisa_de_voce: { Args: Record<PropertyKey, never>; Returns: Json }
       quarentena_decidir: {
         Args: { p_id: string; p_observacao?: string; p_status: string }
         Returns: Json

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { awaitsHermesUpdate, completeImplicitPriorSteps, isBlocked, isIgnoredStep, isGroupNotRemovable, passwordRecipient, stepOrder } from "@/lib/iamSequence";
+import { completeImplicitPriorSteps, isBlocked, isIgnoredStep, isGroupNotRemovable, passwordRecipient, stepOrder } from "@/lib/iamSequence";
 
 describe("ordem fixa de criação e desativação", () => {
   it("segue a ordem 1–13 pedida", () => {
@@ -71,14 +71,5 @@ describe("passos que não travam o desligamento", () => {
   it("falha de verdade continua sendo falha", () => {
     expect(isIgnoredStep({ status: "failed", error_code: "graph_http_error" })).toBe(false);
     expect(isIgnoredStep({ status: "cancelled", error_code: null })).toBe(false);
-  });
-});
-
-describe("passos 7 e 13 dependem do Hermes novo", () => {
-  it("senha pelo Teams e resposta ao chamado aguardam atualização do Hermes", () => {
-    expect(awaitsHermesUpdate({ action_type: "send_password_teams", status: "pending" })).toBe(true);
-    expect(awaitsHermesUpdate({ action_type: "reply_ticket", status: "pending" })).toBe(true);
-    expect(awaitsHermesUpdate({ action_type: "assign_group", status: "pending" })).toBe(false);
-    expect(awaitsHermesUpdate({ action_type: "reply_ticket", status: "success" })).toBe(false);
   });
 });

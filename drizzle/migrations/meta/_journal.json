@@ -183,6 +183,13 @@
       "when": 1797271676865,
       "tag": "0025_admin_exec_server_only",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797271882871,
+      "tag": "0026_precisa_de_voce_e_dono_em_lote",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import QuarentenaPage from "./pages/colaboradores/QuarentenaPage";
 import TerceirosPage from "./pages/terceiros/TerceirosPage";
 import TerceiroDetalhePage from "./pages/terceiros/TerceiroDetalhePage";
 import ContasServicoPage from "./pages/contas-servico/ContasServicoPage";
+import PrecisaDeVocePage from "./pages/pendencias/PrecisaDeVocePage";
 import EventoJMLDetalhePage from "./pages/eventos-jml/EventoJMLDetalhePage";
 import EventosJMLPage from "./pages/eventos-jml/EventosJMLPage";
 import AplicacoesPage from "./pages/aplicacoes/AplicacoesPage";
@@ -73,6 +74,7 @@ const App = () => (
               <Route element={<SectionTabs tabs={[{ title: "Fila e aprovações", url: "/fila-provisionamento" }, { title: "Eventos JML", url: "/eventos-jml" }]} />}>
                 <Route path="/fila-provisionamento" element={<FilaProvisionamentoPage />} />
               </Route>
+              <Route path="/precisa-de-voce" element={<PrecisaDeVocePage />} />
               <Route path="/aprovacao-iam" element={<AprovacaoRedirect />} />
               <Route path="/fila-provisionamento/:id" element={<SolicitacaoDetalhePage />} />
               <Route element={<SectionTabs tabs={[{ title: "Colaboradores", url: "/colaboradores" }, { title: "Terceiros", url: "/terceiros" }, { title: "Contas de serviço", url: "/contas-servico" }]} />}>

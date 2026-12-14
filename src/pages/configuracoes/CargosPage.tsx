@@ -3,7 +3,8 @@ import { useIsSuperAdmin } from "@/hooks/useRole";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Users, Shield } from "lucide-react";
+import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import { useSearchParams } from "react-router-dom";
 import { useCargos, useAreas, usePerfisAcesso } from "@/hooks/useOrigoData";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,8 +59,19 @@ export default function CargosPage() {
     return map;
   }, [cargoPerfisRows]);
 
+  const { data: pessoasRows } = useQuery({
+    queryKey: ["cargo_pessoas_ativas"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("cargo_pessoas_ativas");
+      if (error) throw error;
+      return (data ?? []) as { cargo_id: string; pessoas: number }[];
+    },
+    staleTime: 60_000,
+  });
+  const pessoasMap = useMemo(() => Object.fromEntries((pessoasRows ?? []).map((r) => [r.cargo_id, r.pessoas])) as Record<string, number>, [pessoasRows]);
   const semPerfilTotal = ((cargos ?? []) as any[]).filter((c: any) => cargoPerfisRows && !cargoPerfisMap[c.id]).length;
-  const list = ((cargos ?? []) as any[]).filter((c: any) => (!busca || c.nome.toLowerCase().includes(busca.toLowerCase())) && (!semPerfil || (cargoPerfisRows && !cargoPerfisMap[c.id])));
+  const list = ((cargos ?? []) as any[]).filter((c: any) => (!busca || c.nome.toLowerCase().includes(busca.toLowerCase())) && (!semPerfil || (cargoPerfisRows && !cargoPerfisMap[c.id])))
+    .sort((a: any, b: any) => semPerfil ? (pessoasMap[b.id] ?? 0) - (pessoasMap[a.id] ?? 0) || a.nome.localeCompare(b.nome) : 0);
   const { paginatedItems, safePage } = usePagination(list, page, 25);
 
   const openNew = () => {
@@ -173,6 +185,7 @@ export default function CargosPage() {
                 <thead><tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
                   <th className="p-3 font-medium">Nome</th>
                   <th className="p-3 font-medium hidden md:table-cell">Área</th>
+                  <th className="p-3 font-medium hidden sm:table-cell">Pessoas ativas</th>
                   <th className="p-3 font-medium hidden sm:table-cell">Perfis</th>
                   <th className="p-3 font-medium">Status</th>
                   <th className="p-3 font-medium w-20">Ações</th>
@@ -182,8 +195,9 @@ export default function CargosPage() {
                     <tr key={cargo.id} className="border-b last:border-0 hover:bg-muted/50">
                       <td className="py-3 font-medium">{cargo.nome}</td>
                       <td className="py-3 text-muted-foreground hidden md:table-cell">{formatAreaName(cargo.areas?.nome)}</td>
+                      <td className="py-3 hidden tabular-nums sm:table-cell">{pessoasMap[cargo.id] ?? 0}</td>
                       <td className="py-3 hidden sm:table-cell">
-                        <Badge variant="outline">{cargoPerfisMap[cargo.id] || 0} perfis</Badge>
+                        <Badge variant="outline" className={!cargoPerfisMap[cargo.id] && (pessoasMap[cargo.id] ?? 0) > 0 ? "border-warning/40 bg-warning/10 text-warning" : ""}>{cargoPerfisMap[cargo.id] || 0} perfis</Badge>
                       </td>
                       <td className="py-3"><Badge variant={cargo.ativo ? "default" : "secondary"}>{cargo.ativo ? "Ativo" : "Inativo"}</Badge></td>
                       <td className="py-3"><div className="flex gap-1">
@@ -242,11 +256,14 @@ export default function CargosPage() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Excluir cargo?</AlertDialogTitle><AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmImpactDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}
+        title={`Excluir o cargo ${((cargos ?? []) as any[]).find((c: any) => c.id === deleteId)?.nome ?? ""}?`}
+        description="Esta ação não pode ser desfeita."
+        impacts={[
+          { icon: Users, title: `${pessoasMap[deleteId ?? ""] ?? 0} pessoa(s) ativa(s) neste cargo`, detail: "Ficam sem cargo até serem movidas para outro." },
+          { icon: Shield, title: `${cargoPerfisMap[deleteId ?? ""] || 0} perfil(is) de acesso ligado(s)`, detail: "A ligação é removida; os perfis continuam existindo." },
+        ]}
+        confirmLabel="Excluir cargo" confirmIcon={Trash2} onConfirm={handleDelete} />
     </Card>
   );
 }

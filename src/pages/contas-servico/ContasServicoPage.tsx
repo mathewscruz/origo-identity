@@ -4,10 +4,13 @@ import { IdentityAvatar } from "@/components/identity/IdentityCells";
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, UserX, CalendarClock, AlertTriangle, Plus, Search, Pencil, Power, RefreshCcw, CheckCircle2 } from "lucide-react";
+import { Bot, Plus, Search, Pencil, Power, RefreshCcw, CheckCircle2, Loader2, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
+import MetricStrip from "@/components/MetricStrip";
+import DetailPanel from "@/components/DetailPanel";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import EmptyState from "@/components/EmptyState";
 import { AutoUpdatedHint } from "@/components/AutoUpdatedHint";
 import ColaboradorPicker from "@/components/ColaboradorPicker";
@@ -59,6 +62,10 @@ export default function ContasServicoPage() {
   const [saving, setSaving] = useState(false);
   const [desativar, setDesativar] = useState<Conta | null>(null);
   const [motivo, setMotivo] = useState("");
+  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
+  const [donoLote, setDonoLote] = useState<{ id: string; nome: string } | null>(null);
+  const [salvandoLote, setSalvandoLote] = useState(false);
+  const toggleSel = (cid: string) => setSelecionadas((prev) => { const n = new Set(prev); if (n.has(cid)) n.delete(cid); else n.add(cid); return n; });
 
   const { data: contas, isLoading } = useQuery({
     queryKey: ["contas_servico"],
@@ -113,6 +120,19 @@ export default function ContasServicoPage() {
     setDesativar(null); setMotivo(""); refresh();
   };
 
+  const definirDonoLote = async () => {
+    if (!donoLote || selecionadas.size === 0) return;
+    setSalvandoLote(true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any).rpc("conta_servico_definir_dono_lote", { p_ids: [...selecionadas], p_dono: donoLote.id, p_operador: profile?.email ?? null });
+    setSalvandoLote(false);
+    const r = (data ?? {}) as Record<string, any>;
+    if (error || r.ok === false) { toast({ title: "Não foi possível definir o dono", description: error?.message || r.error, variant: "destructive" }); return; }
+    toast({ title: `${r.atualizadas} conta(s) agora têm dono`, description: donoLote.nome });
+    setSelecionadas(new Set()); setDonoLote(null); refresh();
+    qc.invalidateQueries({ queryKey: ["governance_gaps"] }); qc.invalidateQueries({ queryKey: ["precisa_de_voce"] });
+  };
+
   const revalidar = async (c: Conta) => {
     const { data, error } = await supabase.rpc("conta_servico_revalidar", { p_id: c.id, p_operador: profile?.email ?? null });
     const r = (data ?? {}) as Record<string, any>;
@@ -134,12 +154,12 @@ export default function ContasServicoPage() {
         actions={canEdit ? <Button onClick={openNew}><Plus className="mr-1 h-4 w-4" />Nova conta</Button> : undefined}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Ativas" value={list.filter((c) => c.ativo).length} icon={Bot} tone="success" onClick={() => setFiltro(filtro === "ativas" ? "todas" : "ativas")} />
-        <StatCard label="Sem dono" value={list.filter(semDono).length} icon={UserX} tone="destructive" onClick={() => setFiltro(filtro === "sem_dono" ? "todas" : "sem_dono")} />
-        <StatCard label="Revalidação vencida" value={list.filter((c) => revalidacaoVencida(c, dias)).length} icon={CalendarClock} tone="warning" onClick={() => setFiltro(filtro === "vencidas" ? "todas" : "vencidas")} />
-        <StatCard label="Divergentes no Entra" value={list.filter((c) => c.entra_ativo !== null && c.entra_ativo !== c.ativo).length} icon={AlertTriangle} tone="info" />
-      </div>
+      <MetricStrip loading={isLoading} items={[
+        { label: "Ativas", value: list.filter((c) => c.ativo).length, tone: "primary", active: filtro === "ativas", onClick: () => setFiltro(filtro === "ativas" ? "todas" : "ativas") },
+        { label: "Sem dono", value: list.filter(semDono).length, tone: "danger", active: filtro === "sem_dono", onClick: () => setFiltro(filtro === "sem_dono" ? "todas" : "sem_dono") },
+        { label: "Revalidação vencida", value: list.filter((c) => revalidacaoVencida(c, dias)).length, tone: "warning", active: filtro === "vencidas", onClick: () => setFiltro(filtro === "vencidas" ? "todas" : "vencidas") },
+        { label: "Divergentes no Entra", value: list.filter((c) => c.entra_ativo !== null && c.entra_ativo !== c.ativo).length },
+      ]} />
 
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-[200px] max-w-sm flex-1">
@@ -156,7 +176,17 @@ export default function ContasServicoPage() {
         </Select>
       </div>
 
-      <Card><CardContent className="p-0">
+      {canEdit && selecionadas.size > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+          <span className="text-sm font-medium">{selecionadas.size} conta(s) selecionada(s)</span>
+          <div className="min-w-[240px] flex-1 sm:max-w-sm"><ColaboradorPicker value={donoLote?.id ?? null} onChange={(c) => setDonoLote(c ? { id: c.id, nome: c.nome } : null)} placeholder="Escolha o dono..." /></div>
+          <Button onClick={definirDonoLote} disabled={!donoLote || salvandoLote}>{salvandoLote ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <UserCheck className="mr-1 h-4 w-4" />}Definir dono</Button>
+          <Button variant="ghost" onClick={() => { setSelecionadas(new Set()); setDonoLote(null); }}>Limpar seleção</Button>
+        </div>
+      )}
+
+      <div className="flex items-start gap-5">
+      <Card className="min-w-0 flex-1"><CardContent className="p-0">
         {isLoading ? <div className="space-y-3 p-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : (
           <div className="max-h-[70vh] overflow-auto">{cols.styleTag}<table data-cols="contas" className="w-full text-sm">
             <thead className="sticky top-0 z-10 bg-card"><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -167,8 +197,8 @@ export default function ContasServicoPage() {
             <tbody>
               {filtered.length === 0 && <tr><td colSpan={5}><EmptyState message="Nenhuma conta de serviço encontrada." /></td></tr>}
               {filtered.map((c) => (
-                <tr key={c.id} className="cursor-pointer border-b last:border-0 hover:bg-muted/50" onClick={() => navigate({ pathname: `/contas-servico/${c.id}`, search: urlParams.toString() })}>
-                  <td className="px-4 py-2.5"><div className="flex items-center gap-2.5"><IdentityAvatar nome={c.nome} className="rounded-lg" /><div className="min-w-0"><div className="font-medium text-primary">{c.nome}</div><div className="truncate text-xs text-muted-foreground">{c.email || c.sam_account_name || "—"}</div></div></div></td>
+                <tr key={c.id} className={`cursor-pointer border-b last:border-0 hover:bg-muted/50 ${aberto?.id === c.id ? "bg-primary/5" : ""}`} onClick={() => navigate({ pathname: `/contas-servico/${c.id}`, search: urlParams.toString() })}>
+                  <td className="px-4 py-2.5"><div className="flex items-center gap-2.5">{canEdit && <Checkbox aria-label={`Selecionar ${c.nome}`} checked={selecionadas.has(c.id)} onClick={(e) => e.stopPropagation()} onCheckedChange={() => toggleSel(c.id)} />}<IdentityAvatar nome={c.nome} className="rounded-lg" /><div className="min-w-0"><div className="font-medium text-primary">{c.nome}</div><div className="truncate text-xs text-muted-foreground">{c.email || c.sam_account_name || "—"}</div></div></div></td>
                   <td className="hidden px-4 py-2.5 md:table-cell">{donoNome(c.dono_colaborador_id) ?? <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">⚠ Sem dono</span>}</td>
                   <td className="hidden px-4 py-2.5 lg:table-cell">{revalidacaoVencida(c, dias) ? <span className="font-medium text-warning">Vencida ({diasDesdeRevalidacao(c)}d)</span> : <span className="text-muted-foreground">{fmt(c.ultima_revalidacao)}</span>}</td>
                   <td className="hidden px-4 py-2.5 md:table-cell">{entraBadge(c)}</td>
@@ -180,10 +210,11 @@ export default function ContasServicoPage() {
         )}
       </CardContent></Card>
 
-      <Dialog open={!!aberto} onOpenChange={(o) => !o && navigate({ pathname: "/contas-servico", search: urlParams.toString() })}>
-        <DialogContent className="max-w-lg">
-          {aberto && <>
-            <DialogHeader><DialogTitle className="flex items-center gap-2"><Bot className="h-4 w-4 text-primary" />{aberto.nome}</DialogTitle></DialogHeader>
+      {aberto && (
+        <DetailPanel onClose={() => navigate({ pathname: "/contas-servico", search: urlParams.toString() })}>
+          <>
+            <p className="flex items-center gap-2 pr-8 text-lg font-semibold"><Bot className="h-4 w-4 text-primary" />{aberto.nome}</p>
+            <div className="mb-4 mt-1"><Badge variant={aberto.ativo ? "default" : "secondary"}>{aberto.ativo ? "Ativa" : "Desativada"}</Badge></div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div><dt className="text-xs text-muted-foreground">Login</dt><dd>{aberto.sam_account_name || "—"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">E-mail</dt><dd className="break-all">{aberto.email || "—"}</dd></div>
@@ -197,21 +228,22 @@ export default function ContasServicoPage() {
               <div><dt className="text-xs text-muted-foreground">Verificada pelo Hermes</dt><dd>{fmt(aberto.verificado_em)}</dd></div>
               {aberto.verificacao_detalhe && <div className="col-span-2 text-xs text-warning">{aberto.verificacao_detalhe}</div>}
             </dl>
-            {canEdit && <DialogFooter className="flex-wrap gap-2 sm:justify-start">
+            {canEdit && <div className="mt-6 flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => openEdit(aberto)}><Pencil className="mr-1 h-3 w-3" />Editar</Button>
               {aberto.ativo && <Button variant="outline" size="sm" onClick={() => revalidar(aberto)}><CheckCircle2 className="mr-1 h-3 w-3" />Revalidar</Button>}
               {aberto.ativo
                 ? <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDesativar(aberto)}><Power className="mr-1 h-3 w-3" />Desativar</Button>
                 : <Button variant="outline" size="sm" onClick={() => alterarStatus(aberto, true)}><RefreshCcw className="mr-1 h-3 w-3" />Reativar</Button>}
-            </DialogFooter>}
-          </>}
-        </DialogContent>
-      </Dialog>
+            </div>}
+          </>
+        </DetailPanel>
+      )}
+      </div>
 
-      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>{editId ? "Editar conta de serviço" : "Nova conta de serviço"}</DialogTitle></DialogHeader>
-          {form && <div className="space-y-4">
+      <Sheet open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-lg">
+          <SheetHeader className="mb-5"><SheetTitle>{editId ? "Editar conta de serviço" : "Nova conta de serviço"}</SheetTitle></SheetHeader>
+          {form && <div className="flex-1 space-y-4">
             <div className="space-y-2"><Label>Nome *</Label><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2"><Label>Login {editId ? "" : "*"}</Label><Input value={form.sam_account_name} disabled={!!editId} onChange={(e) => setForm({ ...form, sam_account_name: e.target.value.trim() })} placeholder="svc_sistema" /></div>
@@ -232,9 +264,9 @@ export default function ContasServicoPage() {
             </div>
             {!editId && <p className="text-xs text-muted-foreground">O Hermes cria a conta no diretório depois de salvar.</p>}
           </div>}
-          <DialogFooter><Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button onClick={salvar} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <SheetFooter className="mt-6 gap-2"><Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button onClick={salvar} disabled={saving}>{saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar</Button></SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={!!desativar} onOpenChange={(o) => !o && setDesativar(null)}>
         <DialogContent className="max-w-md">

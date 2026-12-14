@@ -17,6 +17,7 @@ import { ShieldAlert, Plus, Trash2, Search, AlertTriangle, CheckCircle2 } from "
 import { useAuth } from "@/contexts/AuthContext";
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
+import MetricStrip from "@/components/MetricStrip";
 import { humanize } from "@/lib/labels";
 
 interface SoDConflito {
@@ -236,25 +237,12 @@ export default function SoDPage() {
         </>}
       />
 
-      {/* Counters */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <ShieldAlert className="h-8 w-8 text-muted-foreground" />
-          <div><p className="text-2xl font-bold">{conflitos.length}</p><p className="text-xs text-muted-foreground">Regras SoD</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <AlertTriangle className="h-8 w-8 text-destructive" />
-          <div><p className="text-2xl font-bold">{violacoes.length}</p><p className="text-xs text-muted-foreground">Violações Ativas</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-destructive/20 flex items-center justify-center"><span className="text-destructive font-bold text-sm">{countCritico}</span></div>
-          <div><p className="text-xs text-muted-foreground">Críticas</p></div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-orange-500/20 flex items-center justify-center"><span className="text-orange-600 font-bold text-sm">{countAlto}</span></div>
-          <div><p className="text-xs text-muted-foreground">Altas</p></div>
-        </CardContent></Card>
-      </div>
+<MetricStrip items={[
+        { label: "Regras SoD", value: conflitos.length },
+        { label: "Violações ativas", value: violacoes.length, tone: violacoes.length ? "danger" : "default" },
+        { label: "Críticas", value: countCritico, tone: countCritico ? "danger" : "default" },
+        { label: "Altas", value: countAlto, tone: countAlto ? "warning" : "default" },
+      ]} />
 
       <Tabs defaultValue={new URLSearchParams(window.location.search).get("aba") === "violacoes" ? "violacoes" : "regras"}>
         <TabsList>

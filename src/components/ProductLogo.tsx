@@ -9,10 +9,20 @@ import project from "@/assets/ms/project.svg.asset.json";
 import visio from "@/assets/ms/visio.svg.asset.json";
 import sharepoint from "@/assets/ms/sharepoint.svg.asset.json";
 import onedrive from "@/assets/ms/onedrive.svg.asset.json";
+import powerbi from "@/assets/ms/powerbi.svg.asset.json";
+import powerapps from "@/assets/ms/powerapps.svg.asset.json";
+import powerautomate from "@/assets/ms/powerautomate.svg.asset.json";
+import exchange from "@/assets/ms/exchange.svg.asset.json";
+import entra from "@/assets/ms/entra.svg.asset.json";
+import defender from "@/assets/ms/defender.svg.asset.json";
+import windows from "@/assets/ms/windows.svg.asset.json";
 
 const OFFICIAL: [string, string][] = [
   ["teams", teams.url], ["outlook", outlook.url], ["sharepoint", sharepoint.url], ["onedrive", onedrive.url],
   ["powerpoint", powerpoint.url], ["excel", excel.url], ["word", word.url], ["project", project.url], ["visio", visio.url],
+  ["power bi", powerbi.url], ["powerbi", powerbi.url], ["power apps", powerapps.url], ["powerapps", powerapps.url],
+  ["power automate", powerautomate.url], ["powerautomate", powerautomate.url], ["exchange", exchange.url], ["entra", entra.url], ["azure active directory", entra.url],
+  ["defender", defender.url], ["windows", windows.url],
 ];
 type Kind = "m365" | "teams" | "exchange" | "dynamics" | "power" | "copilot" | "project" | "visio" | "entra" | "defender" | "windows" | "generic";
 
@@ -37,7 +47,7 @@ function Tile({ bg, children }: { bg: string; children: React.ReactNode }) {
 }
 
 export default function ProductLogo({ nome }: { nome: string }) {
-  const n = nome.toLowerCase();
+  const n = nome.toLowerCase().replace(/_/g, " ");
   const k = productKind(nome);
   const hit = OFFICIAL.find(([key]) => n.includes(key))?.[1] ?? (k === "m365" ? m365.url : null);
   if (hit) return <img src={hit} alt="" className="h-8 w-8 shrink-0 object-contain" />;

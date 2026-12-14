@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -60,12 +61,12 @@ function SharePointOwnership() {
       <div className="flex flex-wrap gap-2">{Object.entries(labels).map(([key, label]) =>
         <Button key={key} size="sm" variant={status === key ? "default" : "outline"} onClick={() => { setStatus(key); setPage(0); }}>{label}</Button>)}</div>
       {error ? <p className="text-destructive">Falha ao consultar a cobertura; não inferir ausência de responsável.</p> :
-        isLoading ? <p>Carregando…</p> : <>
+        isLoading ? <LoadingSkeleton variant="list" rows={6} /> : <>
           <p>{data?.count ?? 0} sites — {labels[status]}. Administração da coleção e permissões diretas: não coletadas.</p>
           {(data?.rows ?? []).map((r: Row) => <div key={r.site_db_id} className="rounded border p-2">
             <button className="text-left font-medium underline" onClick={() => setSelectedSite(selectedSite === r.site_db_id ? null : r.site_db_id)}>{r.sharepoint_sites?.nome || r.site_db_id}</button>
             <div className="text-muted-foreground">{r.sharepoint_sites?.url || "URL não cadastrada"} · Verificado {r.verified_at ? new Date(r.verified_at).toLocaleString("pt-BR") : "não verificado"}</div>
-            {selectedSite === r.site_db_id && (detail.isLoading ? <p>Carregando responsáveis…</p> : detail.error ?
+            {selectedSite === r.site_db_id && (detail.isLoading ? <LoadingSkeleton variant="list" rows={3} /> : detail.error ?
               <p className="text-destructive">Falha ao consultar responsáveis.</p> : <div className="mt-2 border-t pt-2">
                 <p>Grupo Entra: {detail.data?.link?.entra_group_id || "não identificado"}</p>
                 <p>Proprietários do grupo: {detail.data?.owners.length ?? 0} — não são administradores do site.</p>

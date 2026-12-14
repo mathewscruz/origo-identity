@@ -33,7 +33,7 @@
 - [x] 2.1 Cópias de segurança sem ruído de sincronização + limpeza diária das vencidas; quarentena sem regravar o mesmo caso (fila cancelada já fica oculta por padrão)
 - [x] 2.2 Indicadores no Início + filtros para contas de serviço sem dono e cargos em uso sem perfil
 - [ ] 2.2b Atribuição de dono em lote e sugestão de perfil pelo Hermes
-- [ ] 2.3 Passos 7 e 13: selo "Aguardando atualização do Hermes" feito; falta o Hermes executar (depende de como ele acessa Teams e GLPI no servidor)
+- [x] 2.3 Passos 7 e 13 já executados pelo Hermes do servidor; selo enganoso removido
 - [ ] 2.4 Pedidos de acesso individual para o Hermes (aguarda decisão do usuário)
 - [ ] 2.5 Central "Precisa de você" única
 - [ ] 3.1 Lista com painel nas telas restantes
@@ -42,3 +42,17 @@
 - [ ] 3.4 Dividir Aprovações e detalhe de Aplicação
 - [ ] 3.5 Colunas visíveis definem o que é carregado
 - [ ] 3.6 Ícones de licenças restantes
+
+## Itens restantes (plano aprovado 14/12, 2ª parte)
+- [x] R1 Central única "Precisa de você"
+- [x] R2 Dono em lote para contas de serviço
+- [x] R3 Cargos sem perfil: pessoas ativas por cargo e ordenação
+- [x] R4 Passos 7 e 13: conferido que o Hermes do servidor já envia a senha pelo Teams (5 registros) e trata os chamados do GLPI; nada a escrever no executor do repositório
+- [x] R5 Faixa de números em Terceiros, Contas de serviço, Privilegiados, SoD, Exceções e Revisões; painel lateral em Contas de serviço, Privilegiados e Auditoria
+- [x] R6 Carregamento em Conectar sistema e Integrações; atualização automática em Perfis de acesso (demais telas não têm rotina do Hermes: leem direto do banco)
+- [x] R7 Formulários como painel lateral (terceiro, conta de serviço, exceção, usuário do painel); confirmação com impacto em excluir cargo e pausar Hermes
+- [ ] R7b Confirmação com impacto em desativar conta de serviço e excluir revisão/perfil
+- [ ] R8 Dividir Aprovações e detalhe de Aplicação (não iniciado: reorganização interna sem efeito visível)
+- [x] R9 Avaliado e não aplicado: toda coluna ocultável também é usada na busca, na edição ou no painel, então não há o que deixar de carregar
+- [x] R10 Ícones oficiais: Power BI, Power Apps, Power Automate, Exchange, Entra, Defender, Windows
+- [ ] R10b Ícones oficiais de Dynamics, Copilot e Intune (não encontrados em fonte pública; precisa dos arquivos)
