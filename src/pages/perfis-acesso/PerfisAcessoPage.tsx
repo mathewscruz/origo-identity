@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Search, Pencil, Trash2, Shield, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Shield, ShieldCheck, ShieldAlert, Users, AppWindow } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePerfisAcesso, useAplicacoes, useEntraLicencas, useEntraGrupos, useSharepointSites, useAllSharepointPastas } from "@/hooks/useOrigoData";
 import SharepointFolderTree, { type SpPermission } from "@/components/SharepointFolderTree";
@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -242,6 +242,7 @@ export default function PerfisAcessoPage() {
     setSaving(false);
   };
 
+  const [toDelete, setToDelete] = useState<{ id: string; nome: string; pessoas: number; apps: number; licencas: number; grupos: number } | null>(null);
   const handleDelete = async (perfId: string) => {
     setDeleting(true);
     try {
@@ -369,18 +370,7 @@ export default function PerfisAcessoPage() {
                         <td className="p-4">
                           <div className="flex gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(p)}><Pencil className="h-3 w-3" /></Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" disabled={deleting}><Trash2 className="h-3 w-3" /></Button></AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Excluir perfil "{p.nome}"?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Esta ação removerá o perfil e gerará ações de remoção no Entra ID para todos os colaboradores atribuídos. Esta ação não pode ser desfeita.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(p.id)}>Excluir</AlertDialogAction></AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" disabled={deleting} aria-label={`Excluir perfil ${p.nome}`} onClick={() => setToDelete({ id: p.id, nome: p.nome, pessoas: pessoasCount, apps: apps.length, licencas: licCount, grupos: grpCount })}><Trash2 className="h-3 w-3" /></Button>
                           </div>
                         </td>
                       </tr>
@@ -392,6 +382,19 @@ export default function PerfisAcessoPage() {
           )}
         </CardContent>
       </Card>
+      <ConfirmImpactDialog
+        open={!!toDelete}
+        onOpenChange={(o) => !o && setToDelete(null)}
+        title={`Excluir o perfil "${toDelete?.nome ?? ""}"?`}
+        description="Esta ação não pode ser desfeita."
+        impacts={[
+          { icon: Users, title: `${toDelete?.pessoas ?? 0} ${toDelete?.pessoas === 1 ? "pessoa perde" : "pessoas perdem"} este perfil`, detail: "As remoções vão para a Fila de provisionamento." },
+          { icon: AppWindow, title: `Deixa de conceder: aplicações ${toDelete?.apps ?? 0} · licenças ${toDelete?.licencas ?? 0} · grupos ${toDelete?.grupos ?? 0}`, detail: "Os acessos concedidos por este perfil são retirados no Entra ID." },
+        ]}
+        confirmLabel="Excluir perfil"
+        confirmIcon={Trash2}
+        onConfirm={() => toDelete && handleDelete(toDelete.id)}
+      />
       <TablePagination totalItems={list.length} pageSize={pageSize} currentPage={safePage} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
 
       {/* Dialog Novo/Editar Perfil */}

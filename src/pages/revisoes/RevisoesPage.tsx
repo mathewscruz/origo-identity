@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import TablePagination, { usePagination } from "@/components/TablePagination";
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
@@ -216,18 +216,20 @@ export default function RevisoesPage() {
       </CardContent></Card>
       <TablePagination totalItems={filtered.length} pageSize={pageSize} currentPage={safePage} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
 
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && !deleting && setToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir revisão?</AlertDialogTitle>
-            <AlertDialogDescription>A campanha "{toDelete?.nome}" e seus {toDelete?.total_itens ?? 0} itens serão apagados definitivamente. Nenhum acesso é concedido ou removido por esta exclusão.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction disabled={deleting} onClick={(e) => { e.preventDefault(); handleDelete(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}Excluir</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmImpactDialog
+        open={!!toDelete}
+        onOpenChange={(o) => !o && !deleting && setToDelete(null)}
+        title={`Excluir a revisão "${toDelete?.nome ?? ""}"?`}
+        description="A exclusão é definitiva e fica registrada na Auditoria."
+        impacts={[
+          { icon: Trash2, title: `Apaga a campanha e ${toDelete?.total_itens ?? 0} ${toDelete?.total_itens === 1 ? "item" : "itens"}`, detail: `${toDelete?.itens_revisados ?? 0} já tinham decisão registrada.` },
+          { icon: UserCheck, title: "O responsável perde o link da revisão", detail: toDelete?.owner_email || toDelete?.responsavel || undefined },
+          { icon: CheckCircle2, title: "Nenhum acesso é concedido ou removido" },
+        ]}
+        confirmLabel="Excluir"
+        confirmIcon={Trash2}
+        onConfirm={handleDelete}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

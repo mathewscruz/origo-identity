@@ -4,7 +4,7 @@ import { IdentityAvatar } from "@/components/identity/IdentityCells";
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Plus, Search, Pencil, Power, RefreshCcw, CheckCircle2, Loader2, UserCheck } from "lucide-react";
+import { Bot, Plus, Search, Pencil, Power, RefreshCcw, CheckCircle2, Loader2, UserCheck, KeyRound, AppWindow } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import MetricStrip from "@/components/MetricStrip";
@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCanEdit } from "@/hooks/useRole";
@@ -268,15 +268,23 @@ export default function ContasServicoPage() {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={!!desativar} onOpenChange={(o) => !o && setDesativar(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Desativar {desativar?.nome}?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">O Hermes desabilita a conta e remove os acessos. O histórico é mantido.</p>
-          <div className="space-y-2"><Label>Motivo *</Label><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: integração descontinuada" /></div>
-          <DialogFooter><Button variant="outline" onClick={() => setDesativar(null)}>Cancelar</Button>
-            <Button variant="destructive" disabled={motivo.trim().length < 5} onClick={() => desativar && alterarStatus(desativar, false)}>Desativar</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmImpactDialog
+        open={!!desativar}
+        onOpenChange={(o) => { if (!o) { setDesativar(null); setMotivo(""); } }}
+        title={`Desativar ${desativar?.nome ?? "conta"}?`}
+        description="O pedido vai para o Hermes executar. O histórico da conta é mantido."
+        impacts={[
+          { icon: Power, title: "Desabilita a conta no diretório", detail: desativar?.email ?? desativar?.sam_account_name ?? undefined },
+          { icon: KeyRound, title: "Remove os acessos da conta", detail: "Grupos, licenças e aplicações são retirados." },
+          { icon: AppWindow, title: "Integrações que usam a conta param de funcionar", detail: desativar?.sistemas || "Nenhum sistema informado no cadastro." },
+        ]}
+        confirmLabel="Desativar"
+        confirmIcon={Power}
+        confirmDisabled={motivo.trim().length < 5}
+        onConfirm={() => desativar && alterarStatus(desativar, false)}
+      >
+        <div className="space-y-2"><Label htmlFor="motivo-desativar">Motivo *</Label><Input id="motivo-desativar" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: integração descontinuada" /></div>
+      </ConfirmImpactDialog>
     </div>
   );
 }

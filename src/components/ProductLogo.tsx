@@ -16,13 +16,15 @@ import exchange from "@/assets/ms/exchange.svg.asset.json";
 import entra from "@/assets/ms/entra.svg.asset.json";
 import defender from "@/assets/ms/defender.svg.asset.json";
 import windows from "@/assets/ms/windows.svg.asset.json";
+import dynamics from "@/assets/ms/dynamics.svg.asset.json";
+import intune from "@/assets/ms/intune.svg.asset.json";
 
 const OFFICIAL: [string, string][] = [
   ["teams", teams.url], ["outlook", outlook.url], ["sharepoint", sharepoint.url], ["onedrive", onedrive.url],
   ["powerpoint", powerpoint.url], ["excel", excel.url], ["word", word.url], ["project", project.url], ["visio", visio.url],
   ["power bi", powerbi.url], ["powerbi", powerbi.url], ["power apps", powerapps.url], ["powerapps", powerapps.url],
   ["power automate", powerautomate.url], ["powerautomate", powerautomate.url], ["exchange", exchange.url], ["entra", entra.url], ["azure active directory", entra.url],
-  ["defender", defender.url], ["windows", windows.url],
+  ["defender", defender.url], ["intune", intune.url], ["dynamics", dynamics.url], ["windows", windows.url],
 ];
 type Kind = "m365" | "teams" | "exchange" | "dynamics" | "power" | "copilot" | "project" | "visio" | "entra" | "defender" | "windows" | "generic";
 

@@ -15,10 +15,13 @@ interface Props {
   cancelLabel?: string;
   onConfirm: () => void;
   destructive?: boolean;
+  /** Campos extras (ex.: motivo) exibidos abaixo do quadro de impacto. */
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
 }
 
 /** Confirmação padrão: alerta, título com o alvo, quadro "Impacto da ação" e ação à direita. */
-export default function ConfirmImpactDialog({ open, onOpenChange, title, description, impacts, confirmLabel, confirmIcon: CIcon, cancelLabel = "Cancelar", onConfirm, destructive = true }: Props) {
+export default function ConfirmImpactDialog({ open, onOpenChange, title, description, impacts, confirmLabel, confirmIcon: CIcon, cancelLabel = "Cancelar", onConfirm, destructive = true, children, confirmDisabled }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="max-w-lg gap-0 p-0">
@@ -40,9 +43,10 @@ export default function ConfirmImpactDialog({ open, onOpenChange, title, descrip
             </ul>
           </div>
         )}
+        {children && <div className="mx-6 mb-5">{children}</div>}
         <AlertDialogFooter className="flex-row justify-between border-t p-5 sm:justify-between">
           <AlertDialogCancel className="mt-0">{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}>
+          <AlertDialogAction onClick={onConfirm} disabled={confirmDisabled} className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}>
             {CIcon && <CIcon className="mr-1.5 h-4 w-4" />}{confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
