@@ -28,7 +28,7 @@
 - [x] 1.3b Desligamento de ana.terceira (27/11) cancelado por decisão do usuário em 14/12 (os dois passos da fila encerrados, nada desativado)
 - [x] 1.4 Encerrar falhas antigas de reativação sem aprovação
 - [x] 1.5 Funções de comando livre restritas ao servidor (canal do Hermes confere Super Admin)
-- [ ] 1.5b Publicar o app para o canal do Hermes voltar a usar as ferramentas administrativas (depende do usuário publicar)
+- [x] 1.5b Publicação do app solicitada em 14/12 (canal do Hermes volta a usar as ferramentas administrativas quando ela concluir)
 - [x] 1.6 Atualizar os 2 testes da antiga linha de status
 - [x] 2.1 Cópias de segurança sem ruído de sincronização + limpeza diária das vencidas; quarentena sem regravar o mesmo caso (fila cancelada já fica oculta por padrão)
 - [x] 2.2 Indicadores no Início + filtros para contas de serviço sem dono e cargos em uso sem perfil
