@@ -27,7 +27,8 @@
 - [x] 1.3 Itens esquecidos: teste de 20/10 cancelado, remoção de sistema de 07/12 liberada, quadro de itens parados na Fila
 - [ ] 1.3b Desativação no AD de ana.terceira (27/11) parada atrás de "conta não encontrada no Entra" (aguarda decisão do usuário: liberar ou cancelar)
 - [x] 1.4 Encerrar falhas antigas de reativação sem aprovação
-- [ ] 1.5 Funções de comando livre: mantidas (já exigem Super Admin; mover para o servidor não muda quem consegue usar) — aguarda decisão do usuário
+- [x] 1.5 Funções de comando livre restritas ao servidor (canal do Hermes confere Super Admin)
+- [ ] 1.5b Publicar o app para o canal do Hermes voltar a usar as ferramentas administrativas (depende do usuário publicar)
 - [x] 1.6 Atualizar os 2 testes da antiga linha de status
 - [x] 2.1 Cópias de segurança sem ruído de sincronização + limpeza diária das vencidas; quarentena sem regravar o mesmo caso (fila cancelada já fica oculta por padrão)
 - [x] 2.2 Indicadores no Início + filtros para contas de serviço sem dono e cargos em uso sem perfil

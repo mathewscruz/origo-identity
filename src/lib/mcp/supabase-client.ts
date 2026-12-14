@@ -35,3 +35,32 @@ export function sb(ctx: ToolContext) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+type AdminResult = { data: unknown; error: { message: string } | null };
+
+/**
+ * Executa uma função administrativa do banco somente pelo servidor.
+ * O token do chamador é validado, o papel platform_admin é conferido com a chave de serviço
+ * e só então a função é chamada; ela não aceita mais chamadas feitas com o token do usuário.
+ */
+export async function adminExec(ctx: ToolContext, fn: "admin_exec_sql" | "admin_exec_ddl", args: Record<string, unknown>): Promise<AdminResult> {
+  const { supabaseUrl } = getSupabaseConfig();
+  const denoEnv = (globalThis as unknown as { Deno?: { env?: { get?: (name: string) => string | undefined } } }).Deno?.env;
+  const serviceKey = denoEnv?.get?.("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) return { data: null, error: { message: "Ferramenta administrativa disponível apenas no servidor" } };
+
+  const { data: userData, error: userError } = await sb(ctx).auth.getUser(ctx.getToken());
+  const user = userData?.user;
+  if (userError || !user?.id) return { data: null, error: { message: "Não autenticado" } };
+
+  const service = createClient(supabaseUrl, serviceKey, {
+    global: { headers: { "x-iam-actor": (user.email ?? user.id).replace(/[^\w.@+-]/g, "") } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: isAdmin, error: roleError } = await service.rpc("is_platform_admin", { _user_id: user.id });
+  if (roleError) return { data: null, error: { message: roleError.message } };
+  if (isAdmin !== true) return { data: null, error: { message: "Acesso negado: requer papel platform_admin" } };
+
+  const { data, error } = await service.rpc(fn, args);
+  return { data, error: error ? { message: error.message } : null };
+}

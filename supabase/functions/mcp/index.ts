@@ -40,6 +40,24 @@ function sb(ctx) {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 }
+async function adminExec(ctx, fn, args) {
+  const { supabaseUrl } = getSupabaseConfig();
+  const denoEnv = globalThis.Deno?.env;
+  const serviceKey = denoEnv?.get?.("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) return { data: null, error: { message: "Ferramenta administrativa dispon\xEDvel apenas no servidor" } };
+  const { data: userData, error: userError } = await sb(ctx).auth.getUser(ctx.getToken());
+  const user = userData?.user;
+  if (userError || !user?.id) return { data: null, error: { message: "N\xE3o autenticado" } };
+  const service = createClient(supabaseUrl, serviceKey, {
+    global: { headers: { "x-iam-actor": (user.email ?? user.id).replace(/[^\w.@+-]/g, "") } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: isAdmin, error: roleError } = await service.rpc("is_platform_admin", { _user_id: user.id });
+  if (roleError) return { data: null, error: { message: roleError.message } };
+  if (isAdmin !== true) return { data: null, error: { message: "Acesso negado: requer papel platform_admin" } };
+  const { data, error } = await service.rpc(fn, args);
+  return { data, error: error ? { message: error.message } : null };
+}
 
 // src/lib/mcp/tools/list-colaboradores.ts
 import { z } from "npm:zod@^4.4.3";
@@ -826,7 +844,7 @@ var run_admin_sql_default = defineTool17({
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   handler: async ({ sql }, ctx) => {
     if (!ctx.isAuthenticated()) return { content: [{ type: "text", text: "N\xE3o autenticado" }], isError: true };
-    const { data, error } = await sb(ctx).rpc("admin_exec_sql", { p_sql: sql });
+    const { data, error } = await adminExec(ctx, "admin_exec_sql", { p_sql: sql });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data) }],
@@ -849,7 +867,7 @@ var apply_migration_default = defineTool18({
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   handler: async ({ sql, description }, ctx) => {
     if (!ctx.isAuthenticated()) return { content: [{ type: "text", text: "N\xE3o autenticado" }], isError: true };
-    const { data, error } = await sb(ctx).rpc("admin_exec_ddl", { p_sql: sql, p_description: description });
+    const { data, error } = await adminExec(ctx, "admin_exec_ddl", { p_sql: sql, p_description: description });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return {
       content: [{ type: "text", text: `ok \u2014 ${description}` }],
@@ -893,7 +911,7 @@ var introspect_schema_default = defineTool19({
         sql = `SELECT n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args, l.lanname AS language, CASE WHEN p.prosecdef THEN 'security definer' ELSE 'security invoker' END AS security FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_language l ON l.oid = p.prolang WHERE n.nspname = ${quote(s)} ORDER BY name`;
         break;
     }
-    const { data, error } = await sb(ctx).rpc("admin_exec_sql", { p_sql: sql });
+    const { data, error } = await adminExec(ctx, "admin_exec_sql", { p_sql: sql });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: { rows: data } };
   }

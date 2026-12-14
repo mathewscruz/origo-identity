@@ -1,5 +1,5 @@
 import { defineTool, type ToolContext } from "@lovable.dev/mcp-js";
-import { sb } from "../supabase-client";
+import { adminExec } from "../supabase-client";
 import { z } from "zod";
 
 
@@ -36,7 +36,7 @@ export default defineTool({
         sql = `SELECT n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args, l.lanname AS language, CASE WHEN p.prosecdef THEN 'security definer' ELSE 'security invoker' END AS security FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_language l ON l.oid = p.prolang WHERE n.nspname = ${quote(s)} ORDER BY name`;
         break;
     }
-    const { data, error } = await sb(ctx).rpc("admin_exec_sql", { p_sql: sql });
+    const { data, error } = await adminExec(ctx, "admin_exec_sql", { p_sql: sql });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: { rows: data } };
   },
