@@ -181,7 +181,7 @@ export default function CargosPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table data-thide="2" className="w-full text-sm">
                 <thead><tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
                   <th className="p-3 font-medium">Nome</th>
                   <th className="p-3 font-medium hidden md:table-cell">Área</th>

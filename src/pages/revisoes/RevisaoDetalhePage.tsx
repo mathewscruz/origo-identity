@@ -185,7 +185,7 @@ export default function RevisaoDetalhePage() {
           <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="pendentes">Sem decisão</SelectItem><SelectItem value="manter">Manter</SelectItem><SelectItem value="revogar">{REVOGAR}</SelectItem></SelectContent>
         </Select>
         {canEdit && isAtiva && (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {selected.size > 0 && <span className="text-xs text-muted-foreground">{selected.size} selecionado(s)</span>}
             <Button variant="outline" size="sm" className="text-success border-success/30 hover:bg-success/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "manter")}><Check className="mr-1 h-3 w-3" />Manter {selected.size ? `(${selected.size})` : "todos visíveis"}</Button>
             <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "revogar")}><X className="mr-1 h-3 w-3" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos visíveis"}</Button>

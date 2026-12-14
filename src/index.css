@@ -115,3 +115,35 @@
     animation: content-in 0.3s ease-out both;
   }
 }
+
+/* Celular e tablet: tabelas sem rolagem lateral. data-mhide="2 4" esconde as colunas 2 e 4 no celular; data-thide faz o mesmo até o tablet. */
+@media (max-width: 1023px) {
+  main table td { overflow-wrap: anywhere; }
+  main table td :is([class*="rounded-full"], button) { white-space: nowrap; overflow-wrap: normal; }
+  main table .truncate { white-space: normal; text-overflow: clip; }
+  main table td[class*="max-w-"] { max-width: none; }
+  table[data-thide~="1"] > * > tr > :is(th, td):nth-child(1):not([colspan]) { display: none; }
+  table[data-thide~="2"] > * > tr > :is(th, td):nth-child(2):not([colspan]) { display: none; }
+  table[data-thide~="3"] > * > tr > :is(th, td):nth-child(3):not([colspan]) { display: none; }
+  table[data-thide~="4"] > * > tr > :is(th, td):nth-child(4):not([colspan]) { display: none; }
+  table[data-thide~="5"] > * > tr > :is(th, td):nth-child(5):not([colspan]) { display: none; }
+  table[data-thide~="6"] > * > tr > :is(th, td):nth-child(6):not([colspan]) { display: none; }
+  table[data-thide~="7"] > * > tr > :is(th, td):nth-child(7):not([colspan]) { display: none; }
+  table[data-thide~="8"] > * > tr > :is(th, td):nth-child(8):not([colspan]) { display: none; }
+  table[data-thide~="9"] > * > tr > :is(th, td):nth-child(9):not([colspan]) { display: none; }
+  table[data-thide~="10"] > * > tr > :is(th, td):nth-child(10):not([colspan]) { display: none; }
+}
+@media (max-width: 767px) {
+  main table :is(th, td) { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+  main table :is(th, td):first-child { padding-left: 0.75rem !important; }
+  table[data-mhide~="1"] > * > tr > :is(th, td):nth-child(1):not([colspan]) { display: none; }
+  table[data-mhide~="2"] > * > tr > :is(th, td):nth-child(2):not([colspan]) { display: none; }
+  table[data-mhide~="3"] > * > tr > :is(th, td):nth-child(3):not([colspan]) { display: none; }
+  table[data-mhide~="4"] > * > tr > :is(th, td):nth-child(4):not([colspan]) { display: none; }
+  table[data-mhide~="5"] > * > tr > :is(th, td):nth-child(5):not([colspan]) { display: none; }
+  table[data-mhide~="6"] > * > tr > :is(th, td):nth-child(6):not([colspan]) { display: none; }
+  table[data-mhide~="7"] > * > tr > :is(th, td):nth-child(7):not([colspan]) { display: none; }
+  table[data-mhide~="8"] > * > tr > :is(th, td):nth-child(8):not([colspan]) { display: none; }
+  table[data-mhide~="9"] > * > tr > :is(th, td):nth-child(9):not([colspan]) { display: none; }
+  table[data-mhide~="10"] > * > tr > :is(th, td):nth-child(10):not([colspan]) { display: none; }
+}

@@ -124,7 +124,7 @@ function AcessoReport() {
         <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
       </div>
       <Card>
-        <Table>
+        <Table data-mhide="3 4">
           <TableHeader><TableRow>
             <TableHead>Colaborador</TableHead>
             <TableHead>Perfil de Acesso</TableHead>

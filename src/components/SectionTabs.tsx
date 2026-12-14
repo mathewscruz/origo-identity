@@ -14,10 +14,10 @@ export default function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
   return (
     <div className="space-y-4">
       {onTabRoot && visible.length > 1 && (
-        <nav className="flex gap-1 border-b">
+        <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none]">
           {visible.map((t) => (
             <NavLink key={t.url} to={t.url} end
-              className={({ isActive }) => cn("-mb-px border-b-2 px-3 py-2 text-sm transition-colors",
+              className={({ isActive }) => cn("-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
                 isActive ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {t.title}
             </NavLink>

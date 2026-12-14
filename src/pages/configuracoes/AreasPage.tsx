@@ -85,7 +85,7 @@ export default function AreasPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table data-mhide="2" className="w-full text-sm">
                 <thead><tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
                   <th className="p-3 font-medium">Nome</th><th className="p-3 font-medium">Empresa</th><th className="p-3 font-medium">Status</th><th className="p-3 font-medium w-20">Ações</th>
                 </tr></thead>

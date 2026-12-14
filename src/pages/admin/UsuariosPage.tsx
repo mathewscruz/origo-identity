@@ -267,7 +267,7 @@ export default function UsuariosPage() {
           <EmptyState icon={UsersRound} title="Nenhum usuário" message={list.length ? "Nenhum usuário com esses filtros." : "Cadastre o primeiro usuário do painel."} size="lg" action={!list.length && <Button size="sm" onClick={openNew}><Plus className="mr-1 h-3.5 w-3.5" />Novo usuário</Button>} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table data-thide="3" className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="p-3 font-medium">Usuário</th><th className="p-3 font-medium">Papel</th><th className="p-3 font-medium">Status</th>
                 <th className="hidden p-3 font-medium lg:table-cell">Último acesso</th><th className="hidden p-3 font-medium xl:table-cell">Ações (30 d)</th><th className="hidden p-3 font-medium xl:table-cell">Criado em</th><th className="w-12 p-3" />

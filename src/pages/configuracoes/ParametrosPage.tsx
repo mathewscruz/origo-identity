@@ -149,19 +149,19 @@ export default function ParametrosPage() {
               const changed = dirty.includes(f.key);
               return (
                 <div key={f.key} className={`space-y-1.5 rounded-md border p-3 ${changed ? "border-primary/40 bg-primary/5" : "border-transparent"} ${f.wide ? "md:col-span-2" : ""}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <Label htmlFor={f.key} className="text-sm">{f.label}</Label>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <Label htmlFor={f.key} className="min-w-0 text-sm">{f.label}</Label>
                     {f.type === "switch" ? (
                       <Switch id={f.key} checked={v === "true"} disabled={!isAdmin} onCheckedChange={(c) => set(f.key, c ? "true" : "false")} />
                     ) : f.type === "select" ? (
                       <Select value={v} onValueChange={(x) => set(f.key, x)} disabled={!isAdmin}>
-                        <SelectTrigger className="h-8 w-[260px]"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-8 w-full sm:w-[260px]"><SelectValue /></SelectTrigger>
                         <SelectContent>{f.options!.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                       </Select>
                     ) : f.type === "number" ? (
                       <div className="flex items-center gap-1"><Input id={f.key} type="number" min={f.min} max={f.max} className="h-8 w-24 text-right" value={v} disabled={!isAdmin} onChange={(e) => set(f.key, e.target.value)} />{f.suffix && <span className="text-xs text-muted-foreground">{f.suffix}</span>}</div>
                     ) : (
-                      <Input id={f.key} className={`h-8 ${f.wide ? "w-full max-w-xl" : "w-56"}`} value={v} disabled={!isAdmin} onChange={(e) => set(f.key, e.target.value)} />
+                      <Input id={f.key} className={`h-8 ${f.wide ? "w-full max-w-xl" : "w-full sm:w-56"}`} value={v} disabled={!isAdmin} onChange={(e) => set(f.key, e.target.value)} />
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">{f.help}</p>

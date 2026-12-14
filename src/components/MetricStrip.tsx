@@ -19,8 +19,8 @@ const TONE: Record<string, string> = {
 /** Faixa compacta de números com divisórias; cada item pode filtrar a lista. */
 export default function MetricStrip({ items, right, loading }: { items: MetricItem[]; right?: React.ReactNode; loading?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-6 py-4">
-      <div className="flex flex-wrap items-center divide-x divide-border">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-4 py-4 sm:px-6">
+      <div className="grid w-full grid-cols-2 gap-x-2 gap-y-4 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-0 sm:divide-x sm:divide-border">
         {items.map((m) => (
           <button
             key={m.label}
@@ -28,7 +28,7 @@ export default function MetricStrip({ items, right, loading }: { items: MetricIt
             onClick={m.onClick}
             disabled={!m.onClick}
             className={cn(
-              "flex flex-col items-center px-6 first:pl-0 text-center transition-opacity disabled:cursor-default",
+              "flex min-w-0 flex-col items-center text-center sm:px-6 sm:first:pl-0 transition-opacity disabled:cursor-default",
               m.onClick && "hover:opacity-80",
             )}
           >

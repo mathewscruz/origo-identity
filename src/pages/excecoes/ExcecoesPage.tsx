@@ -262,7 +262,7 @@ export default function ExcecoesPage() {
           <TabsContent key={t} value={t} className="mt-4">
             <Card><CardContent className="p-0">
               {isLoading ? <div className="p-4 space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : (
-                <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted-foreground">
+                <table data-thide="2 7" data-mhide="1 2 5 7 8" className="w-full text-sm"><thead><tr className="border-b text-left text-muted-foreground">
                   <th className="p-4 font-medium">Tipo</th>
                   <th className="p-4 font-medium">Solicitante</th><th className="p-4 font-medium">Colaborador</th>
                   <th className="p-4 font-medium">Perfil</th><th className="p-4 font-medium">Justificativa</th>

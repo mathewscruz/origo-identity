@@ -259,7 +259,7 @@ export default function SoDPage() {
             <Input placeholder="Buscar conflitos..." value={busca} onChange={e => setBusca(e.target.value)} className="pl-9" />
           </div>
           <Card>
-            <Table>
+            <Table data-mhide="3 5">
               <TableHeader><TableRow>
                 <TableHead>Perfil A</TableHead>
                 <TableHead>Perfil B</TableHead>

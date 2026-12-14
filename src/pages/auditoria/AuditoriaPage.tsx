@@ -100,7 +100,7 @@ export default function AuditoriaPage() {
           <div className="py-10"><EmptyState message="Nenhum registro com esses filtros." /></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table data-mhide="2 3" className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="p-3 font-medium">Quando</th><th className="p-3 font-medium">Operador</th>
                 <th className="p-3 font-medium">Ação</th><th className="p-3 font-medium hidden md:table-cell">Entidade</th>

@@ -218,7 +218,7 @@ export default function PrivilegiadosPage() {
       <div className="flex items-start gap-5">
       <Card className="min-w-0 flex-1">
         <CardContent className="p-0">
-          <Table>
+          <Table data-mhide="3 5">
             <TableHeader>
               <TableRow>
                 <TableHead>Função</TableHead>
@@ -335,7 +335,7 @@ export default function PrivilegiadosPage() {
             </div>
           </div>
 
-          <Table>
+          <Table data-mhide="2 4">
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>

@@ -57,3 +57,12 @@
 - [x] R10 Ícones oficiais: Power BI, Power Apps, Power Automate, Exchange, Entra, Defender, Windows
 - [x] R10b Ícones oficiais de Dynamics e Intune
 - [ ] R10c Ícone oficial colorido do Copilot (fonte pública só tem a versão de uma cor; precisa do arquivo)
+
+## Celular e tablet (plano aprovado 14/12)
+- [x] M1 Menu vira botão + gaveta no celular
+- [x] M2 Revisão externa em cartões, 50 por vez, barra de envio; e-mail flexível
+- [x] M3 Indicadores 2×2, cabeçalhos, abas, filtros
+- [x] M4 Tabelas só com colunas essenciais no celular
+- [x] M5 Detalhes, painéis laterais e janelas
+- [x] M6 Sobras no tablet
+- [x] M7 Varredura final 390 / 820 / deitado

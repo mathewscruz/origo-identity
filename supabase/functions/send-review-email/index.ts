@@ -55,17 +55,17 @@ Deno.serve(async (req) => {
 
     const htmlContent = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f0f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:40px 0">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:24px 12px">
 <tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.06)">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.06)">
   <!-- Header with Logo -->
-  <tr><td style="background:linear-gradient(135deg,#1a1f2c 0%,#2d3748 100%);padding:28px 40px;text-align:center;">
+  <tr><td style="background:linear-gradient(135deg,#1a1f2c 0%,#2d3748 100%);padding:28px 24px;text-align:center;">
     <img src="${LOGO_URL}" alt="Órigo" width="160" height="auto" style="display:block;margin:0 auto 12px;max-width:160px;" />
     <div style="width:40px;height:2px;background:${BRAND_COLOR};margin:0 auto 12px;border-radius:2px;"></div>
     <p style="margin:0;color:#94a3b8;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;">${isTerceiros ? "Revalidação de Terceiros" : "Revisão de Acesso"}</p>
   </td></tr>
   <!-- Body -->
-  <tr><td style="padding:36px 40px 28px;color:#1e293b;font-size:14px;line-height:1.8;">
+  <tr><td style="padding:36px 24px 28px;color:#1e293b;font-size:14px;line-height:1.8;">
     <p style="font-size:16px;">Olá,</p>
     <p>${isTerceiros
       ? `Chegou a hora de revalidar os <strong>${appName}</strong>. Para cada terceiro, confirme se o acesso continua necessário (<strong>Manter</strong>) ou se deve ser encerrado (<strong>Desligar</strong>).`
@@ -75,9 +75,9 @@ Deno.serve(async (req) => {
     <p>${isTerceiros ? "Os desligamentos que você decidir são executados automaticamente pelo Órigo Agente (contas desabilitadas e acessos removidos)." : "As revogações que você decidir são executadas automaticamente pelo Órigo Agente — não há outra etapa de aprovação."}</p>
     ${dataFim ? `<div style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:0 8px 8px 0;padding:14px 18px;color:#991b1b;font-size:13px;margin:20px 0;line-height:1.6"><strong>⏰ Prazo limite:</strong> ${dataFim}${isTerceiros ? " — <strong>sem resposta até essa data, os terceiros desta lista são desativados automaticamente.</strong>" : ""}</div>` : ""}
     <table style="width:100%;border-collapse:collapse;margin:20px 0;background:#f8fafc;border-radius:10px;overflow:hidden">
-      <tr><td style="padding:14px 20px;color:#64748b;width:150px;font-size:13px;border-bottom:1px solid #e2e8f0">${isTerceiros || isGestor ? "Escopo" : "Aplicação"}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;border-bottom:1px solid #e2e8f0">${appName}</td></tr>
-      <tr><td style="padding:14px 20px;color:#64748b;width:150px;font-size:13px;border-bottom:1px solid #e2e8f0">${isTerceiros ? "Terceiros a revalidar" : "Acessos a revisar"}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;border-bottom:1px solid #e2e8f0">${total}</td></tr>
-      ${dataFim ? `<tr><td style="padding:14px 20px;color:#64748b;width:150px;font-size:13px;">Prazo</td><td style="padding:14px 20px;font-weight:600;color:#dc2626;font-size:14px;">${dataFim}</td></tr>` : ""}
+      <tr><td style="padding:14px 20px;color:#64748b;width:110px;font-size:13px;border-bottom:1px solid #e2e8f0">${isTerceiros || isGestor ? "Escopo" : "Aplicação"}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;border-bottom:1px solid #e2e8f0">${appName}</td></tr>
+      <tr><td style="padding:14px 20px;color:#64748b;width:110px;font-size:13px;border-bottom:1px solid #e2e8f0">${isTerceiros ? "Terceiros a revalidar" : "Acessos a revisar"}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;border-bottom:1px solid #e2e8f0">${total}</td></tr>
+      ${dataFim ? `<tr><td style="padding:14px 20px;color:#64748b;width:110px;font-size:13px;">Prazo</td><td style="padding:14px 20px;font-weight:600;color:#dc2626;font-size:14px;">${dataFim}</td></tr>` : ""}
     </table>
   </td></tr>
   <!-- CTA -->
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     </p>
   </td></tr>
   <!-- Footer -->
-  <tr><td style="padding:24px 40px;border-top:1px solid #e2e8f0;text-align:center;">
+  <tr><td style="padding:24px 24px;border-top:1px solid #e2e8f0;text-align:center;">
     <p style="margin:0;color:#94a3b8;font-size:11px;font-weight:500;">Órigo Access & Identity — Gestão de Identidades e Acessos</p>
     <p style="margin:6px 0 0;color:#cbd5e1;font-size:10px;">Este é um e-mail automático. Não responda.</p>
   </td></tr>

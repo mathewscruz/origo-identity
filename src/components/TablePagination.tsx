@@ -53,8 +53,8 @@ export default function TablePagination({
   };
 
   return (
-    <div className="flex items-center justify-between pt-4">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex flex-col items-center gap-3 pt-4 sm:flex-row sm:justify-between">
+      <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
         <span>{totalItems} registros</span>
         {onPageSizeChange && (
           <>
@@ -73,7 +73,7 @@ export default function TablePagination({
           </>
         )}
       </div>
-      <Pagination>
+      <Pagination className="min-w-0 sm:mx-0 sm:w-auto sm:justify-end">
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
@@ -81,11 +81,12 @@ export default function TablePagination({
               className={currentPage <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
             />
           </PaginationItem>
+          <PaginationItem className="px-2 text-sm text-muted-foreground sm:hidden">Página {currentPage} de {totalPages}</PaginationItem>
           {getVisiblePages().map((p, i) =>
             p === "ellipsis" ? (
-              <PaginationItem key={`e${i}`}><PaginationEllipsis /></PaginationItem>
+              <PaginationItem key={`e${i}`} className="hidden sm:list-item"><PaginationEllipsis /></PaginationItem>
             ) : (
-              <PaginationItem key={p}>
+              <PaginationItem key={p} className="hidden sm:list-item">
                 <PaginationLink
                   isActive={p === currentPage}
                   onClick={() => onPageChange(p)}

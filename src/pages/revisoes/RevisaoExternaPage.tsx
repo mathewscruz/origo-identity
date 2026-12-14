@@ -15,6 +15,8 @@ import logoImg from "@/assets/logo.png";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
+/** Quantos itens entram na tela por vez; busca e ações em massa valem para a lista inteira. */
+const PAGE = 50;
 
 /** Página pública (link com token): o owner/gestor decide quem mantém e quem perde cada acesso. */
 export default function RevisaoExternaPage() {
@@ -28,6 +30,7 @@ export default function RevisaoExternaPage() {
   const [justif, setJustif] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [visible, setVisible] = useState(PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -56,6 +59,8 @@ export default function RevisaoExternaPage() {
     const s = search.toLowerCase();
     return [it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome].some((v) => (v || "").toLowerCase().includes(s));
   }), [itens, search]);
+  useEffect(() => { setVisible(PAGE); }, [search]);
+  const shown = filtered.slice(0, visible);
 
   const setDecision = (id: string, d: string) => { if (!completed) setDecisions((p) => ({ ...p, [id]: d })); };
   const bulk = (d: string) => { if (completed) return; const targets = selected.size ? selected : new Set(filtered.map((it) => it.id)); setDecisions((p) => { const n = { ...p }; targets.forEach((id) => { n[id] = d; }); return n; }); setSelected(new Set()); };
@@ -90,17 +95,17 @@ export default function RevisaoExternaPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-6 py-4">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
           <img src={logoImg} alt="Órigo" className="h-9 w-9 rounded-lg object-contain" />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Órigo Access & Identity · {isTerc ? "Revalidação de terceiros" : "Revisão de acesso"}</p>
             <h1 className="text-lg font-semibold leading-tight">{title}</h1>
           </div>
-          {dataFim && <Badge variant="outline" className={`ml-auto gap-1 ${late ? "border-destructive/30 bg-destructive/10 text-destructive" : ""}`}><CalendarClock className="h-3 w-3" />Prazo {dataFim}</Badge>}
+          {dataFim && <Badge variant="outline" className={`gap-1 sm:ml-auto ${late ? "border-destructive/30 bg-destructive/10 text-destructive" : ""}`}><CalendarClock className="h-3 w-3" />Prazo {dataFim}</Badge>}
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 p-6">
+      <main className={`mx-auto max-w-5xl space-y-5 p-4 sm:p-6 ${completed ? "" : "pb-28 md:pb-6"}`}>
         {completed ? (
           <Card className="border-success/30 bg-success/5"><CardContent className="pt-6 text-center">
             <Check className="mx-auto mb-2 h-8 w-8 text-success" />
@@ -123,24 +128,58 @@ export default function RevisaoExternaPage() {
 
         {!completed && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative max-w-sm flex-1 min-w-[200px]"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder={isTerc ? "Buscar terceiro ou empresa…" : "Buscar pessoa, perfil, cargo…"} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
-            <Button variant="outline" size="sm" onClick={() => setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map((it) => it.id)))}><CheckSquare className="mr-1 h-3 w-3" />{selected.size === filtered.length && filtered.length > 0 ? "Desmarcar" : "Selecionar todos"}</Button>
-            <Button variant="outline" size="sm" onClick={() => bulk("manter")} className="border-success/30 text-success hover:bg-success/10"><Check className="mr-1 h-3 w-3" />Manter {selected.size ? `(${selected.size})` : "todos"}</Button>
-            <Button variant="outline" size="sm" onClick={() => bulk("revogar")} className="border-destructive/30 text-destructive hover:bg-destructive/10"><X className="mr-1 h-3 w-3" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos"}</Button>
+            <div className="relative w-full sm:max-w-sm sm:flex-1 sm:min-w-[200px]"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder={isTerc ? "Buscar terceiro ou empresa…" : "Buscar pessoa, perfil, cargo…"} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
+            <div className="flex w-full gap-2 sm:w-auto">
+            <Button variant="outline" size="sm" className="h-10 flex-1 px-2 text-xs sm:h-9 sm:flex-none sm:px-3 sm:text-sm" onClick={() => setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map((it) => it.id)))}><CheckSquare className="mr-1 hidden h-3 w-3 sm:inline" />{selected.size === filtered.length && filtered.length > 0 ? "Desmarcar" : "Selecionar todos"}</Button>
+            <Button variant="outline" size="sm" onClick={() => bulk("manter")} className="h-10 flex-1 border-success/30 px-2 text-xs text-success hover:bg-success/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><Check className="mr-1 hidden h-3 w-3 sm:inline" />Manter {selected.size ? `(${selected.size})` : "todos"}</Button>
+            <Button variant="outline" size="sm" onClick={() => bulk("revogar")} className="h-10 flex-1 border-destructive/30 px-2 text-xs text-destructive hover:bg-destructive/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><X className="mr-1 hidden h-3 w-3 sm:inline" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos"}</Button>
+            </div>
           </div>
         )}
 
-        <Card><CardContent className="p-0"><div className="overflow-x-auto">
+        {/* Celular: um cartão por acesso, com os botões na largura do cartão */}
+        <div className="space-y-3 md:hidden">
+          {shown.map((it) => {
+            const dec = decisions[it.id];
+            return (
+              <Card key={it.id} className={dec === "revogar" ? "border-destructive/30 bg-destructive/5" : dec === "manter" ? "border-success/30 bg-success/5" : ""}>
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    {!completed && <Checkbox className="mt-1" aria-label="Selecionar" checked={selected.has(it.id)} onCheckedChange={() => setSelected((sel) => { const n = new Set(sel); if (n.has(it.id)) n.delete(it.id); else n.add(it.id); return n; })} />}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium leading-snug">{it.colaborador_nome || "—"}</p>
+                      <p className="text-xs text-muted-foreground">{[it.cargo_nome, it.area_nome, it.terceiro_id ? "Terceiro" : null].filter(Boolean).join(" · ")}</p>
+                      <p className="mt-2 text-sm">{it.recurso_nome || it.perfil_nome || "—"}</p>
+                      <p className="text-xs text-muted-foreground">{it.tipo === "terceiro" ? "Acesso de terceiro" : it.tipo === "individual" ? "Acesso direto" : "Perfil de acesso"}{it.origem === "cargo" ? " · pelo cargo" : it.origem === "excecao" ? " · por exceção" : ""}</p>
+                    </div>
+                    {completed && (dec === "manter" ? <Badge variant="outline" className="border-success/30 bg-success/15 text-success">Manter</Badge> : dec === "revogar" ? <Badge variant="outline" className="border-destructive/30 bg-destructive/15 text-destructive">{REVOGAR}</Badge> : <Badge variant="outline" className="bg-muted text-muted-foreground">Sem decisão</Badge>)}
+                  </div>
+                  {!completed && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button variant={dec === "manter" ? "default" : "outline"} onClick={() => setDecision(it.id, "manter")} className={`h-11 ${dec === "manter" ? "bg-success text-white hover:bg-success/90" : "border-success/30 text-success hover:bg-success/10"}`}><Check className="mr-1 h-4 w-4" />Manter</Button>
+                        <Button variant={dec === "revogar" ? "default" : "outline"} onClick={() => setDecision(it.id, "revogar")} className={`h-11 ${dec === "revogar" ? "bg-destructive text-white hover:bg-destructive/90" : "border-destructive/30 text-destructive hover:bg-destructive/10"}`}><X className="mr-1 h-4 w-4" />{REVOGAR}</Button>
+                      </div>
+                      {dec === "revogar" && <Input className="h-10" placeholder="Motivo (opcional)" value={justif[it.id] || ""} onChange={(e) => setJustif((j) => ({ ...j, [it.id]: e.target.value }))} />}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        <Card className="hidden md:block"><CardContent className="p-0"><div className="overflow-x-auto">
           <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
             {!completed && <th className="w-8 p-3"><Checkbox checked={selected.size === filtered.length && filtered.length > 0} onCheckedChange={() => setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map((it) => it.id)))} /></th>}
             <th className="p-3 font-medium">{isTerc ? "Terceiro" : "Pessoa"}</th><th className="p-3 font-medium">{isTerc ? "Situação" : "Acesso"}</th><th className="p-3 text-center font-medium">Decisão</th>
           </tr></thead><tbody>
-            {filtered.map((it) => {
+            {shown.map((it) => {
               const dec = decisions[it.id];
               return (
                 <tr key={it.id} className={`border-b last:border-0 ${dec === "revogar" ? "bg-destructive/5" : dec === "manter" ? "bg-success/5" : ""}`}>
                   {!completed && <td className="p-3"><Checkbox checked={selected.has(it.id)} onCheckedChange={() => setSelected((s) => { const n = new Set(s); if (n.has(it.id)) n.delete(it.id); else n.add(it.id); return n; })} /></td>}
-                  <td className="p-3"><div className="font-medium">{it.colaborador_nome || "—"}</div><div className="text-[11px] text-muted-foreground">{[it.cargo_nome, it.area_nome].filter(Boolean).join(" · ")}{it.terceiro_id ? " · Terceiro" : ""}</div></td>
+                  <td className="p-3"><div className="font-medium">{it.colaborador_nome || "—"}</div><div className="text-[11px] text-muted-foreground">{[it.cargo_nome, it.area_nome, it.terceiro_id ? "Terceiro" : null].filter(Boolean).join(" · ")}</div></td>
                   <td className="p-3"><div>{it.recurso_nome || it.perfil_nome || "—"}</div><div className="text-[11px] text-muted-foreground">{it.tipo === "terceiro" ? "Acesso de terceiro" : it.tipo === "individual" ? "Acesso direto" : "Perfil de acesso"}{it.origem === "cargo" ? " · pelo cargo" : it.origem === "excecao" ? " · por exceção" : ""}</div></td>
                   <td className="p-3">
                     {completed ? (
@@ -161,10 +200,18 @@ export default function RevisaoExternaPage() {
           </tbody></table>
         </div></CardContent></Card>
 
+        {filtered.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item encontrado.</p>}
+        {filtered.length > shown.length && (
+          <div className="flex flex-col items-center gap-1">
+            <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" onClick={() => setVisible((v) => v + PAGE)}>Mostrar mais {Math.min(PAGE, filtered.length - shown.length)}</Button>
+            <p className="text-xs text-muted-foreground">Mostrando {shown.length} de {filtered.length}</p>
+          </div>
+        )}
+
         {!completed && (
-          <div className="sticky bottom-4 flex items-center justify-between rounded-lg border bg-card p-3 shadow-lg">
-            <p className="text-sm text-muted-foreground">{decidedCount} de {itens.length} decididos{!allDecided && " — decida todos para enviar"}</p>
-            <Button size="lg" onClick={() => (revogar > 0 ? setConfirmOpen(true) : handleSave())} disabled={!allDecided || saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar revisão</Button>
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg md:sticky md:inset-x-auto md:bottom-4 md:rounded-lg md:border md:pb-3">
+            <p className="min-w-0 text-sm text-muted-foreground">{decidedCount} de {itens.length} decididos{!allDecided && <span className="hidden sm:inline"> — decida todos para enviar</span>}</p>
+            <Button size="lg" className="shrink-0" onClick={() => (revogar > 0 ? setConfirmOpen(true) : handleSave())} disabled={!allDecided || saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar revisão</Button>
           </div>
         )}
 

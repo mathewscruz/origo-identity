@@ -20,20 +20,20 @@ function baseLayout(title: string, body: string, actionUrl?: string, actionLabel
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f0f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:40px 0">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:24px 12px">
 <tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.06)">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.06)">
   <!-- Header with Logo -->
-  <tr><td style="background:linear-gradient(135deg,#1a1f2c 0%,#2d3748 100%);padding:28px 40px;text-align:center;">
+  <tr><td style="background:linear-gradient(135deg,#1a1f2c 0%,#2d3748 100%);padding:28px 24px;text-align:center;">
     <img src="${LOGO_URL}" alt="Órigo" width="160" height="auto" style="display:block;margin:0 auto 12px;max-width:160px;" />
     <div style="width:40px;height:2px;background:${BRAND_COLOR};margin:0 auto 12px;border-radius:2px;"></div>
     <p style="margin:0;color:#94a3b8;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;">${title}</p>
   </td></tr>
   <!-- Body -->
-  <tr><td style="padding:36px 40px 28px;color:#1e293b;font-size:14px;line-height:1.8;">${body}</td></tr>
+  <tr><td style="padding:36px 24px 28px;color:#1e293b;font-size:14px;line-height:1.8;">${body}</td></tr>
   ${actionBlock}
   <!-- Footer -->
-  <tr><td style="padding:32px 40px;border-top:1px solid #e2e8f0;margin-top:24px;text-align:center;">
+  <tr><td style="padding:32px 24px;border-top:1px solid #e2e8f0;margin-top:24px;text-align:center;">
     <p style="margin:0;color:#94a3b8;font-size:11px;font-weight:500;">Órigo Access & Identity — Gestão de Identidades e Acessos</p>
     <p style="margin:6px 0 0;color:#cbd5e1;font-size:10px;">Este é um e-mail automático. Não responda.</p>
   </td></tr>
@@ -45,7 +45,7 @@ function infoTable(rows: Array<[string, string]>): string {
   return `<table style="width:100%;border-collapse:collapse;margin:20px 0;background:#f8fafc;border-radius:10px;overflow:hidden">
     ${rows.map(([label, value], i) => {
       const border = i < rows.length - 1 ? "border-bottom:1px solid #e2e8f0;" : "";
-      return `<tr><td style="padding:14px 20px;color:#64748b;width:150px;font-size:13px;${border}">${label}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;${border}">${value}</td></tr>`;
+      return `<tr><td style="padding:14px 20px;color:#64748b;width:110px;font-size:13px;${border}">${label}</td><td style="padding:14px 20px;font-weight:600;color:#1e293b;font-size:14px;${border}">${value}</td></tr>`;
     }).join("")}
   </table>`;
 }

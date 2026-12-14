@@ -229,7 +229,7 @@ export default function TerceirosPage() {
 
       <Card><CardContent className="p-0">
         {isLoading ? <div className="p-4 space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : (
-          <div className="max-h-[70vh] overflow-auto">{cols.styleTag}<table data-cols="terceiros" className="w-full text-sm"><thead className="sticky top-0 z-10 bg-card"><tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
+          <div className="max-h-[70vh] overflow-auto">{cols.styleTag}<table data-mhide="5" data-cols="terceiros" className="w-full text-sm"><thead className="sticky top-0 z-10 bg-card"><tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
             <th className="px-4 py-2.5"><SortableHeader label="Nome" field="nome" currentField={sortField} currentDirection={sortDir} onSort={(f, d) => { setSortField(f); setSortDir(d); }} /></th><th className="px-4 py-2.5 hidden md:table-cell"><SortableHeader label="Empresa" field="empresa_terceira" currentField={sortField} currentDirection={sortDir} onSort={(f, d) => { setSortField(f); setSortDir(d); }} /></th><th className="px-4 py-2.5 font-medium hidden lg:table-cell">Responsável</th>
             <th className="px-4 py-2.5 font-medium hidden md:table-cell">Criticidade</th><th className="px-4 py-2.5 font-medium">Fim Contrato</th><th className="px-4 py-2.5 font-medium hidden lg:table-cell">Revalidação</th><th className="px-4 py-2.5"><SortableHeader label="Status" field="ativo" currentField={sortField} currentDirection={sortDir} onSort={(f, d) => { setSortField(f); setSortDir(d); }} /></th><th className="px-4 py-2.5 font-medium w-20">Ações</th>
           </tr></thead><tbody>

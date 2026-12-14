@@ -190,7 +190,7 @@ export default function RevisoesPage() {
         ) : paginatedItems.length === 0 ? (
           <div className="py-10"><EmptyState message="Nenhuma campanha com esses filtros." /></div>
         ) : (
-          <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+          <table data-mhide="4" className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
             <th className="p-3 font-medium">Campanha</th><th className="p-3 font-medium hidden md:table-cell">Tipo</th><th className="p-3 font-medium">Status</th>
             <th className="p-3 font-medium">Progresso</th><th className="p-3 font-medium hidden lg:table-cell">Responsável</th>
             <th className="p-3 font-medium">Prazo</th><th className="p-3 font-medium hidden xl:table-cell">Resultado</th>{isAdmin && <th className="p-3" />}

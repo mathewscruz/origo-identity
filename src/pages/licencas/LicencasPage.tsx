@@ -230,7 +230,7 @@ export default function LicencasPage() {
       ]} />
 
       {/* Tabs + Search + toggle */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="flex flex-col items-start justify-between gap-3 lg:flex-row lg:items-center">
         <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); }}>
           <TabsList>
             <TabsTrigger value="todas">Todas ({allLicenses.filter(l => !hideTrials || !l.is_trial).length})</TabsTrigger>
@@ -238,13 +238,13 @@ export default function LicencasPage() {
             <TabsTrigger value="externas">Outros ({extLicenses.length})</TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
           {soCriticas && <Button variant="outline" size="sm" onClick={() => { setSoCriticas(false); setPage(1); }}>Filtro: críticas ×</Button>}
           <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
             <Switch checked={hideTrials} onCheckedChange={(v) => { setHideTrials(v); setPage(1); }} />
             Ocultar trials/free
           </label>
-          <div className="relative w-full sm:w-64">
+          <div className="relative min-w-0 flex-1 basis-48 lg:w-64 lg:flex-none">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Buscar licença..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>

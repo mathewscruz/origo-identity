@@ -63,9 +63,9 @@ function SharePointOwnership() {
       {error ? <p className="text-destructive">Falha ao consultar a cobertura; não inferir ausência de responsável.</p> :
         isLoading ? <LoadingSkeleton variant="list" rows={6} /> : <>
           <p>{data?.count ?? 0} sites — {labels[status]}. Administração da coleção e permissões diretas: não coletadas.</p>
-          {(data?.rows ?? []).map((r: Row) => <div key={r.site_db_id} className="rounded border p-2">
+          {(data?.rows ?? []).map((r: Row) => <div key={r.site_db_id} className="min-w-0 rounded border p-2">
             <button className="text-left font-medium underline" onClick={() => setSelectedSite(selectedSite === r.site_db_id ? null : r.site_db_id)}>{r.sharepoint_sites?.nome || r.site_db_id}</button>
-            <div className="text-muted-foreground">{r.sharepoint_sites?.url || "URL não cadastrada"} · Verificado {r.verified_at ? new Date(r.verified_at).toLocaleString("pt-BR") : "não verificado"}</div>
+            <div className="break-all text-muted-foreground">{r.sharepoint_sites?.url || "URL não cadastrada"} · Verificado {r.verified_at ? new Date(r.verified_at).toLocaleString("pt-BR") : "não verificado"}</div>
             {selectedSite === r.site_db_id && (detail.isLoading ? <LoadingSkeleton variant="list" rows={3} /> : detail.error ?
               <p className="text-destructive">Falha ao consultar responsáveis.</p> : <div className="mt-2 border-t pt-2">
                 <p>Grupo Entra: {detail.data?.link?.entra_group_id || "não identificado"}</p>

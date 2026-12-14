@@ -141,7 +141,7 @@ export default function AgentePage() {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Rotinas</CardTitle><CardDescription>Tudo roda automaticamente: rotinas diárias pela agenda do Hermes e atualizações sempre que uma página é aberta ou um dado é alterado.</CardDescription></CardHeader>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+          <table data-mhide="2" className="w-full text-sm">
             <thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="p-3 font-medium">Rotina</th><th className="p-3 font-medium">Horário</th><th className="p-3 font-medium">Último disparo</th><th className="p-3 font-medium">Situação</th></tr></thead>
             <tbody>
               {ROTINAS.map((r) => {
@@ -166,7 +166,7 @@ export default function AgentePage() {
         <CardHeader className="pb-3"><CardTitle className="text-base">Pedidos recentes</CardTitle></CardHeader>
         <CardContent className="p-0">
           {(tasks ?? []).length === 0 ? <p className="p-4 text-sm text-muted-foreground">Nenhum pedido ainda.</p> : (
-            <table className="w-full text-sm"><tbody>
+            <table data-mhide="3 4" className="w-full text-sm"><tbody>
               {(tasks ?? []).map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="p-3 font-mono text-xs">{t.task}</td>

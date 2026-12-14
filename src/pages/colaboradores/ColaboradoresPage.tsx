@@ -385,7 +385,7 @@ export default function ColaboradoresPage() {
             <div className="p-4 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
           ) : (
             <div className="max-h-[70vh] overflow-auto">
-              {cols.styleTag}<table data-cols="colaboradores" className="w-full text-sm">
+              {cols.styleTag}<table data-mhide="4" data-cols="colaboradores" className="w-full text-sm">
                 <thead className="sticky top-0 z-10 bg-card">
                   <tr className="border-b text-left text-muted-foreground text-xs uppercase tracking-wider">
                     <th className="px-4 py-2.5"><SortableHeader label="Nome" field="nome" currentField={sortField} currentDirection={sortDir} onSort={(f, d) => { setSortField(f); setSortDir(d); }} /></th>
