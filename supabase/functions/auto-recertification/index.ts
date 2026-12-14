@@ -1,4 +1,5 @@
 // Recertificação e ciclo de terceiros (agendada: pg_cron 05:15 UTC; também manual/MCP).
+import { APP_URL } from "../_shared/appUrl.ts";
 //   1. Campanhas de revisão por APLICAÇÃO (owner) a cada `revisao_periodicidade_dias`
 //      e por GESTOR (equipe) a cada `revisao_gestor_periodicidade_dias` — via RPC revisao_criar
 //   2. Lembretes 3 dias antes do prazo / campanhas atrasadas (alerta + e-mail, 1×/dia)
@@ -27,7 +28,7 @@ Deno.serve(async (req) => {
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
   const sb = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const SITE_URL = (Deno.env.get("SITE_URL") || "https://origo-identity.lovable.app").replace(/\/$/, "");
+  const SITE_URL = APP_URL;
   const results = { revisoes_app_criadas: 0, revisoes_gestor_criadas: 0, revalidacoes_criadas: 0, lembretes: 0, atrasadas: 0, terceiros_expirados: 0, terceiros_desativados_prazo: 0, errors: [] as string[] };
 
   const param = async (chave: string, def: number) => {

@@ -21,13 +21,18 @@ export async function sendEmail(params: SendGridParams): Promise<SendGridResult>
   }
 
   const from = params.from || "noreply@origoenergia.com.br";
-  const fromName = params.fromName || "Origo Identity";
+  const fromName = params.fromName || "Órigo Access & Identity";
 
   const body = {
     personalizations: [{ to: [{ email: params.to }] }],
     from: { email: from, name: fromName },
     subject: params.subject,
     content: [{ type: "text/html", value: params.htmlContent }],
+    // Sem rastreamento: o botão leva direto ao endereço oficial, sem endereço intermediário.
+    tracking_settings: {
+      click_tracking: { enable: false, enable_text: false },
+      open_tracking: { enable: false },
+    },
   };
 
   try {

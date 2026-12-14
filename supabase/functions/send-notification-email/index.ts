@@ -1,14 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { sendEmail } from "../_shared/sendgrid.ts";
 import { requireRoleOrService } from "../_shared/auth.ts";
+import { APP_URL as BASE_URL, toOfficialLink } from "../_shared/appUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const BASE_URL = Deno.env.get("SITE_URL") || "https://origo-identity.lovable.app";
-const LOGO_URL = "https://iam.origoenergia.com.br/email/logo-origo.png";
+const LOGO_URL = `${BASE_URL}/email/logo-origo.png`;
 const BRAND_COLOR = "#16968D";
 const BRAND_DARK = "#0d8276";
 
@@ -79,7 +79,7 @@ function buildEmail(tipo: NotificationType, p: Record<string, any>): { subject: 
           <div style="background:#fef3cd;border-left:4px solid #f59e0b;border-radius:0 8px 8px 0;padding:14px 18px;color:#92400e;font-size:13px;margin:20px 0;line-height:1.6">
             ⚠️ <strong>Importante:</strong> Ao realizar seu primeiro login, você será solicitado a alterar a senha temporária por uma de sua escolha.
           </div>`,
-          p.link || BASE_URL, "Acessar o Sistema"),
+          toOfficialLink(p.link), "Acessar o Sistema"),
       };
     }
     case "senha_temporaria":
@@ -191,7 +191,7 @@ function buildEmail(tipo: NotificationType, p: Record<string, any>): { subject: 
             ["Prazo", `<span style="color:#dc2626;font-weight:700">${p.prazo || "—"}</span>`],
             ["Itens Pendentes", `<strong>${p.pendentes || 0}</strong>`],
           ])}`,
-          p.link_externo || `${BASE_URL}/revisoes/${p.revisao_id || ""}`, "Revisar Agora"),
+          p.link_externo ? toOfficialLink(p.link_externo) : `${BASE_URL}/revisoes/${p.revisao_id || ""}`, "Revisar Agora"),
       };
     case "terceiros_desativados_prazo":
       return {

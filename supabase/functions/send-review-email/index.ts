@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sendEmail } from "../_shared/sendgrid.ts";
 import { requireRoleOrService } from "../_shared/auth.ts";
+import { APP_URL } from "../_shared/appUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,8 +9,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-const APP_URL = (Deno.env.get("SITE_URL") || "https://origo-identity.lovable.app").replace(/\/$/, "");
-const LOGO_URL = "https://iam.origoenergia.com.br/email/logo-origo.png";
+const LOGO_URL = `${APP_URL}/email/logo-origo.png`;
 const BRAND_COLOR = "#16968D";
 const BRAND_DARK = "#0d8276";
 

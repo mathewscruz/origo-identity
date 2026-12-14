@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PUBLIC_APP_URL } from "@/lib/appUrl";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bot, Check, CheckCircle2, Copy, ExternalLink, Loader2, Search, Send, X, XCircle, CheckSquare } from "lucide-react";
@@ -80,7 +81,7 @@ export default function RevisaoDetalhePage() {
   const revogados = all.filter((it) => it.decisao === "revogar").length;
   const pendentes = all.filter((it) => !it.decisao).length;
   const progress = all.length > 0 ? ((mantidos + revogados) / all.length) * 100 : 0;
-  const externalUrl = (revisao as Row).token ? `${window.location.origin}/revisao-externa/${(revisao as Row).token}` : null;
+  const externalUrl = (revisao as Row).token ? `${PUBLIC_APP_URL}/revisao-externa/${(revisao as Row).token}` : null;
   const late = isAtiva && revisao.data_fim && revisao.data_fim < new Date().toISOString().slice(0, 10);
   const st = late ? { label: "Atrasada", className: "bg-destructive/15 text-destructive border-destructive/30" } : STATUS[revisao.status] || { label: revisao.status, className: "" };
 
