@@ -190,6 +190,20 @@
       "when": 1797271882871,
       "tag": "0026_precisa_de_voce_e_dono_em_lote",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797274132262,
+      "tag": "0027_movimentacoes_usuarios_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797274161360,
+      "tag": "0028_movimentacoes_policy_initplan",
+      "breakpoints": true
     }
   ]
 }

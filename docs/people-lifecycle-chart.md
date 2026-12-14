@@ -1,5 +1,7 @@
 # People lifecycle chart contract
 
+> **Superseded on 2026-12-14.** Entradas and Saídas are now read from the ledger `movimentacoes_usuarios`, filled by triggers on `colaboradores.status` and `terceiros.ativo`: any change of a person to or from active counts, whatever wrote it. Service accounts are excluded. The contract below describes the earlier evidence-based rule and is kept for history only.
+
 `dashboard_people_series(p_days)` is additive, SECURITY INVOKER, authenticated/service_role only. The legacy `dashboard_series` and `dashboard_activity` are unchanged by this migration. The frontend uses the new RPC exclusively for the provisioning activity chart; JML registration has its separate existing chart.
 
 - Exactly **Entradas** and **Saídas**.

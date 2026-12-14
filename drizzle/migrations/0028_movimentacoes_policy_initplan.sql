@@ -1,0 +1,3 @@
+DROP POLICY "Panel roles can select movimentacoes" ON public.movimentacoes_usuarios;
+CREATE POLICY "Panel roles can select movimentacoes" ON public.movimentacoes_usuarios FOR SELECT TO authenticated
+USING ((select has_role((select auth.uid()), 'platform_admin'::app_role) OR has_role((select auth.uid()), 'admin'::app_role) OR has_role((select auth.uid()), 'operador'::app_role) OR has_role((select auth.uid()), 'viewer'::app_role)));

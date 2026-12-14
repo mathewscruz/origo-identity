@@ -2213,6 +2213,40 @@ export type Database = {
         }
         Relationships: []
       }
+      movimentacoes_usuarios: {
+        Row: {
+          created_at: string
+          id: string
+          ocorrido_em: string
+          origem: string | null
+          pessoa_id: string
+          pessoa_tipo: string
+          registrado_por: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          ocorrido_em?: string
+          origem?: string | null
+          pessoa_id: string
+          pessoa_tipo: string
+          registrado_por?: string | null
+          tipo: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ocorrido_em?: string
+          origem?: string | null
+          pessoa_id?: string
+          pessoa_tipo?: string
+          registrado_por?: string | null
+          tipo?: string
+        }
+        Relationships: []
+      }
       parametros: {
         Row: {
           chave: string
@@ -3795,6 +3829,15 @@ export type Database = {
           p_status?: string
         }
         Returns: Json
+      }
+      movimentacao_registrar: {
+        Args: {
+          p_id: string
+          p_origem: string
+          p_tipo: string
+          p_tipo_pessoa: string
+        }
+        Returns: undefined
       }
       precisa_de_voce: { Args: Record<PropertyKey, never>; Returns: Json }
       quarentena_decidir: {
