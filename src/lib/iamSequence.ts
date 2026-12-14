@@ -64,3 +64,28 @@ export function passwordRecipient(requestedBy: string | null | undefined, manage
   if (requestedBy && requestedBy.includes("@")) return requestedBy;
   return managerEmail || null;
 }
+
+const IGNORED_CODES = new Set([
+  "group_not_removable", "dynamic_group_managed", "on_premises_managed", "role_assignable_group",
+  "mail_group_not_directly_managed", "litigation_hold_license_group_preserved", "group_remove_postcheck_failed",
+  "app_remove_postcheck_failed", "user_not_found", "not_applicable",
+]);
+
+/** Passo do desligamento que não pôde ser feito mas não trava o fluxo: aparece como "Ignorado", nunca como falha. */
+export function isIgnoredStep(item: { status?: string | null; error_code?: string | null }): boolean {
+  return item.status === "cancelled" && !!item.error_code && IGNORED_CODES.has(item.error_code);
+}
+
+const HERMES_NOT_YET = new Set(["send_password_teams", "reply_ticket"]);
+
+/** Passos 7 e 13: o painel já cria, mas dependem da versão nova do Hermes no servidor. */
+export function awaitsHermesUpdate(item: { action_type: string; status?: string | null }): boolean {
+  return item.status === "pending" && HERMES_NOT_YET.has(item.action_type);
+}
+
+export const STALLED_REASON: Record<string, string> = {
+  passo_anterior_falhou: "Um passo anterior falhou",
+  aguardando_passo_anterior: "Esperando um passo anterior terminar",
+  hermes_nao_executa: "O Hermes ainda não executa este tipo de ação",
+  sem_tentativa: "O Hermes ainda não pegou este item",
+};

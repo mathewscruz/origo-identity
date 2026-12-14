@@ -2,7 +2,7 @@ import { useColumnVisibility } from "@/components/ColumnToggle";
 import { useDeferredValue } from "react";
 import { IdentityAvatar } from "@/components/identity/IdentityCells";
 import { useMemo, useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, UserX, CalendarClock, AlertTriangle, Plus, Search, Pencil, Power, RefreshCcw, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +49,11 @@ export default function ContasServicoPage() {
   const dias = Number(useParametro("conta_servico_revalidacao_dias", "90")) || 90;
   const [busca, setBusca] = useState("");
   const buscaDeferida = useDeferredValue(busca);
-  const [filtro, setFiltro] = useState<"todas" | "ativas" | "inativas" | "sem_dono" | "vencidas">("todas");
+  const [urlParams, setUrlParams] = useSearchParams();
+  const FILTROS = ["todas", "ativas", "inativas", "sem_dono", "vencidas"] as const;
+  type Filtro = (typeof FILTROS)[number];
+  const filtro: Filtro = (FILTROS as readonly string[]).includes(urlParams.get("filtro") ?? "") ? (urlParams.get("filtro") as Filtro) : "todas";
+  const setFiltro = (f: Filtro) => setUrlParams((prev) => { const n = new URLSearchParams(prev); if (f === "todas") n.delete("filtro"); else n.set("filtro", f); return n; }, { replace: true });
   const [form, setForm] = useState<typeof vazio | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -84,7 +88,7 @@ export default function ContasServicoPage() {
   });
   const aberto = id ? list.find((c) => c.id === id) : null;
 
-  useEffect(() => { if (id && contas && !aberto) navigate("/contas-servico", { replace: true }); }, [id, contas, aberto, navigate]);
+  useEffect(() => { if (id && contas && !aberto) navigate({ pathname: "/contas-servico", search: urlParams.toString() }, { replace: true }); }, [id, contas, aberto, navigate]);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["contas_servico"] });
   const openNew = () => { setEditId(null); setForm({ ...vazio }); };
@@ -163,7 +167,7 @@ export default function ContasServicoPage() {
             <tbody>
               {filtered.length === 0 && <tr><td colSpan={5}><EmptyState message="Nenhuma conta de serviço encontrada." /></td></tr>}
               {filtered.map((c) => (
-                <tr key={c.id} className="cursor-pointer border-b last:border-0 hover:bg-muted/50" onClick={() => navigate(`/contas-servico/${c.id}`)}>
+                <tr key={c.id} className="cursor-pointer border-b last:border-0 hover:bg-muted/50" onClick={() => navigate({ pathname: `/contas-servico/${c.id}`, search: urlParams.toString() })}>
                   <td className="px-4 py-2.5"><div className="flex items-center gap-2.5"><IdentityAvatar nome={c.nome} className="rounded-lg" /><div className="min-w-0"><div className="font-medium text-primary">{c.nome}</div><div className="truncate text-xs text-muted-foreground">{c.email || c.sam_account_name || "—"}</div></div></div></td>
                   <td className="hidden px-4 py-2.5 md:table-cell">{donoNome(c.dono_colaborador_id) ?? <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">⚠ Sem dono</span>}</td>
                   <td className="hidden px-4 py-2.5 lg:table-cell">{revalidacaoVencida(c, dias) ? <span className="font-medium text-warning">Vencida ({diasDesdeRevalidacao(c)}d)</span> : <span className="text-muted-foreground">{fmt(c.ultima_revalidacao)}</span>}</td>
@@ -176,7 +180,7 @@ export default function ContasServicoPage() {
         )}
       </CardContent></Card>
 
-      <Dialog open={!!aberto} onOpenChange={(o) => !o && navigate("/contas-servico")}>
+      <Dialog open={!!aberto} onOpenChange={(o) => !o && navigate({ pathname: "/contas-servico", search: urlParams.toString() })}>
         <DialogContent className="max-w-lg">
           {aberto && <>
             <DialogHeader><DialogTitle className="flex items-center gap-2"><Bot className="h-4 w-4 text-primary" />{aberto.nome}</DialogTitle></DialogHeader>

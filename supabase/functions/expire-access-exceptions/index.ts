@@ -63,8 +63,12 @@ Deno.serve(async (req) => {
       });
     }
 
+    // limpeza diária das cópias de segurança de alterações já vencidas (retenção de 45 dias)
+    const { data: backupsRemovidos, error: cleanErr } = await supabase.rpc("cleanup_expired_iam_change_backups");
+    if (cleanErr) console.error(`[expire] limpeza de backups: ${cleanErr.message}`);
+
     // os itens enfileirados são executados pelo Órigo Agente (iam-agent-api)
-    return new Response(JSON.stringify({ expiradas, acoesGeradas }), { headers: corsHeaders });
+    return new Response(JSON.stringify({ expiradas, acoesGeradas, backupsRemovidos: Number(backupsRemovidos) || 0 }), { headers: corsHeaders });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return new Response(JSON.stringify({ error: msg }), { status: 500, headers: corsHeaders });

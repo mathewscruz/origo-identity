@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { useCargos, useAreas, usePerfisAcesso } from "@/hooks/useOrigoData";
 import { Skeleton } from "@/components/ui/skeleton";
 import TablePagination, { usePagination } from "@/components/TablePagination";
@@ -38,8 +39,9 @@ export default function CargosPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const list = ((cargos ?? []) as any[]).filter((c: any) => !busca || c.nome.toLowerCase().includes(busca.toLowerCase()));
-  const { paginatedItems, safePage } = usePagination(list, page, 25);
+  const [urlParams, setUrlParams] = useSearchParams();
+  const semPerfil = urlParams.get("filtro") === "sem_perfil";
+  const toggleSemPerfil = () => { setPage(1); setUrlParams((prev) => { const n = new URLSearchParams(prev); if (semPerfil) n.delete("filtro"); else n.set("filtro", "sem_perfil"); return n; }, { replace: true }); };
 
   // Load cargo_perfis counts for display via cached query (no flicker on background refetches)
   const { data: cargoPerfisRows } = useQuery({
@@ -55,6 +57,10 @@ export default function CargosPage() {
     (cargoPerfisRows ?? []).forEach((r) => { map[r.cargo_id] = (map[r.cargo_id] || 0) + 1; });
     return map;
   }, [cargoPerfisRows]);
+
+  const semPerfilTotal = ((cargos ?? []) as any[]).filter((c: any) => cargoPerfisRows && !cargoPerfisMap[c.id]).length;
+  const list = ((cargos ?? []) as any[]).filter((c: any) => (!busca || c.nome.toLowerCase().includes(busca.toLowerCase())) && (!semPerfil || (cargoPerfisRows && !cargoPerfisMap[c.id])));
+  const { paginatedItems, safePage } = usePagination(list, page, 25);
 
   const openNew = () => {
     setEditing(null);
@@ -151,9 +157,12 @@ export default function CargosPage() {
         {canEdit && <Button size="sm" onClick={openNew}><Plus className="mr-1 h-4 w-4" />Novo Cargo</Button>}
       </CardHeader>
       <CardContent>
-        <div className="relative max-w-sm mb-4">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar cargos..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] max-w-sm flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="Buscar cargos..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
+          </div>
+          <Button variant={semPerfil ? "default" : "outline"} size="sm" onClick={toggleSemPerfil}>Sem perfil de acesso{semPerfilTotal > 0 ? ` (${semPerfilTotal})` : ""}</Button>
         </div>
         {isLoading ? (
           <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>

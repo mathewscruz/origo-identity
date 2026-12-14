@@ -1,4 +1,4 @@
-import { completeImplicitPriorSteps, stepOrder, JOINER_STEPS, LEAVER_STEPS } from "@/lib/iamSequence";
+import { awaitsHermesUpdate, completeImplicitPriorSteps, isIgnoredStep, stepOrder, JOINER_STEPS, LEAVER_STEPS, STALLED_REASON } from "@/lib/iamSequence";
 import { queueErrorLabel } from "@/lib/queueErrorLabels";
 import { completedQueueLink, queueStatuses } from "@/lib/dashboardFilters";
 import QueryState from "@/components/QueryState";
@@ -28,7 +28,7 @@ import { useCanEdit } from "@/hooks/useRole";
 import { useResourceNameResolver } from "@/lib/resourceNames";
 import { actionBadgeClass, actionLabel, actionScope, QUEUE_STATUS_META, statusLabel } from "@/lib/queueLabels";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -129,6 +129,15 @@ export default function FilaProvisionamentoPage() {
   const canEdit = useCanEdit();
   const qc = useQueryClient();
   const resolveName = useResourceNameResolver();
+  const { data: parados } = useQuery({
+    queryKey: ["iam_queue_parados"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as Row).rpc("iam_queue_parados");
+      if (error) throw error;
+      return (data ?? []) as Row[];
+    },
+    refetchInterval: 60000,
+  });
 
   // aba "aprovacao" (decidir) ou "fila" (todos os itens); padrão: aprovação (filtros na URL abrem a lista)
   const tabParam = params.get("tab");
@@ -197,7 +206,7 @@ export default function FilaProvisionamentoPage() {
       <PageHeader
         title="Fila de Provisionamento"
         icon={ListOrdered}
-        description="Cada linha é uma ação em AD / Entra ID / SharePoint / apps. Aprove na primeira aba; só o Órigo Agente executa. Quem solicitou não pode aprovar."
+        description="Cada linha é uma ação em AD / Entra ID / SharePoint / apps. Aprove na primeira aba; só o Órigo Agente executa."
         actions={
           <>
             <Tooltip>
@@ -237,6 +246,20 @@ export default function FilaProvisionamentoPage() {
       </div>
 
       </QueryState>
+      {(parados ?? []).length > 0 && (
+        <div className="rounded-xl border border-warning/30 bg-warning/5 p-4">
+          <p className="text-sm font-semibold">{parados!.length} item(ns) parado(s) há mais de 3 dias</p>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {parados!.slice(0, 5).map((p: Row) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-2">
+                <Link to={`/fila-provisionamento/${p.id}`} className="font-medium text-primary hover:underline">{actionLabel(p.action_type)} · {p.target_identity || "—"}</Link>
+                <span className="text-muted-foreground">desde {new Date(p.created_at).toLocaleDateString("pt-BR")} — {STALLED_REASON[p.motivo] ?? p.motivo}{p.bloqueador_acao ? ` (${actionLabel(p.bloqueador_acao)})` : ""}</span>
+                {p.bloqueador_id && <Link to={`/fila-provisionamento/${p.bloqueador_id}`} className="text-xs text-primary hover:underline">ver passo anterior</Link>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Tabs value={tab} onValueChange={(v) => setTab(v as "aprovacao" | "fila")}>
         <TabsList>
           <TabsTrigger value="aprovacao" className="gap-2"><ShieldCheck className="h-3.5 w-3.5" />Aguardando aprovação{(stats?.waiting_approval ?? 0) > 0 && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{stats?.waiting_approval}</Badge>}</TabsTrigger>
@@ -329,7 +352,8 @@ export default function FilaProvisionamentoPage() {
                   <span className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-card ${STEP_DOT[item.status] ?? "bg-muted-foreground"}`} />
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{actionLabel(item.action_type)}</span>
-                    <Badge variant="outline" className={`text-[10px] ${st?.className}`}>{item.error_code === "group_not_removable" ? "Ignorado" : statusLabel(item.status)}</Badge>
+                    <Badge variant="outline" className={`text-[10px] ${st?.className}`}>{isIgnoredStep(item) ? "Ignorado" : statusLabel(item.status)}</Badge>
+                    {awaitsHermesUpdate(item) && <Badge variant="outline" className="border-warning/30 bg-warning/10 text-[10px] text-warning">Aguardando atualização do Hermes</Badge>}
                   </div>
                   {resource && <p className="truncate text-xs text-muted-foreground">{resource}</p>}
                   <p className="text-[11px] text-muted-foreground">{new Date(item.created_at).toLocaleString("pt-BR")} · {item.requested_by || "—"}{item.retry_count ? ` · ${item.retry_count} tentativa(s)` : ""}</p>
@@ -337,7 +361,7 @@ export default function FilaProvisionamentoPage() {
                     <p className={`text-[11px] ${(item.claim_attempts ?? 0) >= 2 ? "text-warning" : "text-muted-foreground"}`}>Tentativa {item.claim_attempts ?? 1} · Hermes trabalhando há {Math.max(0, Math.round((Date.now() - new Date(item.claimed_at).getTime()) / 60000))} min</p>
                   )}
                   {(item.error_code || (item.status === "failed" && item.result_message)) && (
-                    <p className="mt-1 rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">{item.error_code ? queueErrorLabel(item.error_code) : ""}{item.error_code && item.result_message ? " · " : ""}{item.result_message}</p>
+                    <p className={`mt-1 rounded-md px-2 py-1 text-xs ${isIgnoredStep(item) ? "bg-muted text-muted-foreground" : "bg-destructive/10 text-destructive"}`}>{item.error_code ? queueErrorLabel(item.error_code) : ""}{item.error_code && item.result_message ? " · " : ""}{item.result_message}</p>
                   )}
                   <div className="mt-1.5 flex gap-1">
                     <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" asChild><Link to={`/fila-provisionamento/${item.id}`}><Eye className="mr-1 h-3 w-3" />Detalhes</Link></Button>

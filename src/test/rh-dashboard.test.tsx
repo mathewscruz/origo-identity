@@ -40,14 +40,14 @@ function mount() {
 
 afterEach(cleanup);
 describe('RH dashboard contract fixtures, not production counts', () => {
-  it('renders the RH status line and keeps entries/saídas separate from queue actions', async () => {
+  it('shows no RH status line and keeps entries/saídas separate from queue actions', async () => {
     rpc.mockResolvedValue({ data: { pessoas_ativas: 13, admissoes: 0, desligamentos: 0, aguardando: 0, falhas_24h: 0, revisoes_abertas: 0, excecoes_vencendo: 0, terceiros_vencidos: 0, quarentena: 0, licencas: [] }, error: null });
     state.series = [{ dia: '2026-09-18', concessoes: 8, revogacoes: 9, outros: 0, falhas: 1, joiners: 0, movers: 0, leavers: 0, pre_leavers: 0 } as unknown as DashboardSeriesPoint];
     mount();
     expect(await screen.findByText('Pessoas ativas')).toBeTruthy();
     expect(screen.queryByText('Ciclo RH')).toBeNull();
     expect(screen.queryByText('pausado por segurança')).toBeNull();
-    expect(screen.getByText(/Base do RH atualizada/)).toBeTruthy();
+    expect(screen.queryByText(/Base do RH atualizada/)).toBeNull();
     expect(screen.getByText('Execuções')).toBeTruthy();
     expect(screen.getByText(/Últimos 30 dias/)).toBeTruthy();
   });

@@ -14,6 +14,10 @@ export const QUEUE_ERROR_LABELS: Record<string, string> = {
   dry_run: "Simulação (nada foi alterado)",
   group_not_removable: "Grupo não removível — ignorado",
   not_applicable: "Não se aplica",
+  app_remove_postcheck_failed: "Sistema não removido — ignorado",
+  group_remove_postcheck_failed: "Grupo não removido — ignorado",
+  user_not_found: "Conta não encontrada no Entra",
+  missing_approval: "Sem aprovação",
   agent_no_response: "Hermes sem resposta",
   reconcile_ghost: "Usuário inexistente nos diretórios",
 };

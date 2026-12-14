@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { completeImplicitPriorSteps, isBlocked, isGroupNotRemovable, passwordRecipient, stepOrder } from "@/lib/iamSequence";
+import { awaitsHermesUpdate, completeImplicitPriorSteps, isBlocked, isIgnoredStep, isGroupNotRemovable, passwordRecipient, stepOrder } from "@/lib/iamSequence";
 
 describe("ordem fixa de criação e desativação", () => {
   it("segue a ordem 1–13 pedida", () => {
@@ -54,5 +54,31 @@ describe("progresso visual da sequência", () => {
 
   it("não completa senha antes do recibo do Teams", () => {
     expect(completeImplicitPriorSteps([...beforeTeams])[6]).toBe("none");
+  });
+});
+
+describe("passos que não travam o desligamento", () => {
+  it("sistema que não pôde ser removido aparece como ignorado e libera o próximo passo", () => {
+    const app = { action_type: "remove_app", status: "cancelled", error_code: "app_remove_postcheck_failed" };
+    expect(isIgnoredStep(app)).toBe(true);
+    expect(isBlocked("reply_ticket", [app])).toBe(false);
+  });
+  it("conta não encontrada no Entra conta como já desativada", () => {
+    const entra = { action_type: "disable_entra", status: "cancelled", error_code: "user_not_found" };
+    expect(isIgnoredStep(entra)).toBe(true);
+    expect(isBlocked("disable", [entra])).toBe(false);
+  });
+  it("falha de verdade continua sendo falha", () => {
+    expect(isIgnoredStep({ status: "failed", error_code: "graph_http_error" })).toBe(false);
+    expect(isIgnoredStep({ status: "cancelled", error_code: null })).toBe(false);
+  });
+});
+
+describe("passos 7 e 13 dependem do Hermes novo", () => {
+  it("senha pelo Teams e resposta ao chamado aguardam atualização do Hermes", () => {
+    expect(awaitsHermesUpdate({ action_type: "send_password_teams", status: "pending" })).toBe(true);
+    expect(awaitsHermesUpdate({ action_type: "reply_ticket", status: "pending" })).toBe(true);
+    expect(awaitsHermesUpdate({ action_type: "assign_group", status: "pending" })).toBe(false);
+    expect(awaitsHermesUpdate({ action_type: "reply_ticket", status: "success" })).toBe(false);
   });
 });

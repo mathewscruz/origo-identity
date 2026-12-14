@@ -71,6 +71,17 @@ export default function AgentePage() {
     refetchInterval: 30000,
   });
 
+  const { data: envio } = useQuery({
+    queryKey: ["alertas_envio_status"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as Row).rpc("alertas_envio_status");
+      if (error) throw error;
+      return data as { ultimo_envio: string | null; esperando: number; esperando_desde: string | null };
+    },
+    refetchInterval: 60000,
+  });
+  const avisosParados = !!envio?.esperando && !!envio.esperando_desde && Date.now() - new Date(envio.esperando_desde).getTime() > 24 * 3600000;
+
   const agent = (agents ?? []).find((a: Row) => !String(a.owner).includes("diagnostic")) ?? agents?.[0];
   const ageMin = agent ? (Date.now() - new Date(agent.last_seen_at).getTime()) / 60000 : Infinity;
   const online = ageMin <= 5;
@@ -120,6 +131,10 @@ export default function AgentePage() {
             <p className="text-xs text-muted-foreground">{agent?.host ?? "—"}</p></div>
           <div><p className="text-xs text-muted-foreground">Último resultado</p><p className="truncate text-xs" title={agent?.last_result ?? ""}>{agent?.last_result ?? "—"}</p><p className="text-xs text-muted-foreground">{rel(agent?.last_result_at)}</p></div>
         </CardContent>
+        {envio && <div data-testid="avisos-envio" className={`border-t px-6 py-3 text-xs ${avisosParados ? "text-destructive" : "text-muted-foreground"}`}>
+          Avisos pelo Telegram: último enviado {envio?.ultimo_envio ? `${rel(envio.ultimo_envio)} (${new Date(envio.ultimo_envio).toLocaleDateString("pt-BR")})` : "nunca"}
+          {envio?.esperando ? ` · ${envio.esperando} esperando o Hermes enviar${avisosParados ? " há mais de 1 dia" : ""}` : " · nenhum esperando"}
+        </div>}
       </Card>
 
       <Card>

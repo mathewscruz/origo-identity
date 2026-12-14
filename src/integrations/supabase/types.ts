@@ -3370,6 +3370,7 @@ export type Database = {
         Returns: boolean
       }
       agent_task_solicitar: { Args: { p_task: string }; Returns: string }
+      alertas_envio_status: { Args: Record<PropertyKey, never>; Returns: Json }
       alertas_marcar_lidos: { Args: { p_ids?: string[] }; Returns: number }
       alertas_marcar_notificados: { Args: { p_ids: string[] }; Returns: number }
       aplicacao_responsavel_revisao: {
@@ -3544,6 +3545,7 @@ export type Database = {
       }
       get_revisao_by_token: { Args: { p_token: string }; Returns: Json }
       get_revisao_itens_by_token: { Args: { p_token: string }; Returns: Json }
+      governance_gaps: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3688,6 +3690,19 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      iam_queue_parados: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action_type: string
+          bloqueador_acao: string
+          bloqueador_id: string
+          bloqueador_status: string
+          created_at: string
+          id: string
+          motivo: string
+          target_identity: string
+        }[]
       }
       iam_queue_pre_claim_guards: {
         Args: Record<PropertyKey, never>

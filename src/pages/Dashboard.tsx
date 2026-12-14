@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import {
   AlertTriangle, CalendarClock, ClipboardCheck, FileCheck, KeyRound,
-  ShieldAlert, ShieldCheck, UserCheck, Users, XCircle, Crown, FileSpreadsheet, Hourglass,
+  ShieldAlert, ShieldCheck, UserCheck, Users, XCircle, Crown, FileSpreadsheet, Hourglass, Bot, Briefcase,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -145,6 +145,15 @@ function BarsPanel({ title, rows }: { title: string; rows: { label: string; valu
 
 /* ── pendências de governança ── */
 function GovernanceList({ m, loading }: { m: Row; loading: boolean }) {
+  const { data: gaps } = useQuery({
+    queryKey: ["governance_gaps"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as Row).rpc("governance_gaps");
+      if (error) throw error;
+      return (data ?? {}) as { contas_sem_dono?: number; cargos_sem_perfil_em_uso?: number };
+    },
+    staleTime: 60_000,
+  });
   const items: { icon: typeof Users; label: string; value: number; to: string; tone: "warning" | "destructive" | "info" | "muted" }[] = [
     { icon: FileCheck, label: "Exceções pendentes", value: m?.excecoes_pendentes ?? 0, to: "/excecoes?aba=pendentes", tone: "warning" },
     { icon: CalendarClock, label: "Exceções vencendo", value: m?.excecoes_vencendo ?? 0, to: "/excecoes?aba=aprovadas&pendencia=vencendo", tone: "info" },
@@ -159,6 +168,8 @@ function GovernanceList({ m, loading }: { m: Row; loading: boolean }) {
     { icon: FileSpreadsheet, label: "RH: precisa de você", value: m?.quarentena ?? 0, to: "/colaboradores/quarentena", tone: "warning" },
     { icon: Users, label: "Ativos sem conta Entra", value: m?.colab_sem_entra ?? 0, to: "/colaboradores?status=ativo&pendencia=sem_entra", tone: "info" },
     { icon: Users, label: "Ativos sem cargo", value: m?.colab_sem_cargo ?? 0, to: "/colaboradores?status=ativo&pendencia=sem_cargo", tone: "muted" },
+    { icon: Bot, label: "Contas de serviço sem dono", value: Number(gaps?.contas_sem_dono) || 0, to: "/contas-servico?filtro=sem_dono", tone: "destructive" },
+    { icon: Briefcase, label: "Cargos em uso sem perfil de acesso", value: Number(gaps?.cargos_sem_perfil_em_uso) || 0, to: "/configuracoes/cargos?filtro=sem_perfil", tone: "warning" },
     { icon: Crown, label: "Acessos privilegiados", value: m?.priv_membros ?? 0, to: "/privilegiados?privilegiadas=1", tone: "muted" },
   ];
   const open = items.filter((i) => i.value > 0);
