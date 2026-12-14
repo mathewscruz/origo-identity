@@ -29,6 +29,7 @@ export type Database = {
           status: string
           task: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           finished_at?: string | null
@@ -74,6 +75,7 @@ export type Database = {
           tipo: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -110,16 +112,17 @@ export type Database = {
           autor: string | null
           created_at: string
           id: string
-          message: Json
+          message: NonNullable<Json>
           msg_id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id: string
           autor?: string | null
           created_at?: string
           id?: string
-          message: Json
+          message: NonNullable<Json>
           msg_id: string
           role: string
         }
@@ -128,7 +131,7 @@ export type Database = {
           autor?: string | null
           created_at?: string
           id?: string
-          message?: Json
+          message?: NonNullable<Json>
           msg_id?: string
           role?: string
         }
@@ -145,19 +148,20 @@ export type Database = {
       aplicacao_connectors: {
         Row: {
           aplicacao_id: string
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
         }
         Update: {
           aplicacao_id?: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
         }
@@ -181,6 +185,7 @@ export type Database = {
           id: string
           nome_externo: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id: string
           ativo?: boolean
@@ -237,6 +242,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           aprovacao_necessaria?: boolean
           connector_type?: string
@@ -324,6 +330,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -363,6 +370,7 @@ export type Database = {
           resumo: string | null
           timestamp: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
@@ -397,6 +405,7 @@ export type Database = {
           id: string | null
           perfil_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_created_at?: string | null
           cargo_id?: string | null
@@ -421,6 +430,7 @@ export type Database = {
           id: string | null
           perfil_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_created_at?: string | null
           cargo_id?: string | null
@@ -467,6 +477,7 @@ export type Database = {
           ultima_importacao_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           cargo_id?: string | null
@@ -541,6 +552,7 @@ export type Database = {
           perfil_id: string | null
           terceiro_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           backup_created_at?: string | null
@@ -576,6 +588,7 @@ export type Database = {
           licenca_id: string | null
           perfil_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_created_at?: string | null
           id?: string | null
@@ -597,6 +610,7 @@ export type Database = {
           id: string
           perfil_id: string
         }
+        ComputedFields: never
         Insert: {
           cargo_id: string
           created_at?: string
@@ -635,6 +649,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           ativo?: boolean
@@ -677,6 +692,7 @@ export type Database = {
           nome: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           colaborador_id?: string | null
           created_at?: string
@@ -754,6 +770,7 @@ export type Database = {
           ultima_importacao_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           cargo_id?: string | null
@@ -862,6 +879,7 @@ export type Database = {
           motivo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -907,6 +925,7 @@ export type Database = {
           verificacao_detalhe: string | null
           verificado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -973,6 +992,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cnpj?: string | null
@@ -1001,6 +1021,7 @@ export type Database = {
           owner: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           descricao?: string | null
           entra_id: string
@@ -1033,6 +1054,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capability_status?: string | null
           em_uso?: number
@@ -1071,6 +1093,7 @@ export type Database = {
           user_email: string | null
           user_entra_id: string
         }
+        ComputedFields: never
         Insert: {
           assignment_type?: string
           colaborador_id?: string | null
@@ -1125,6 +1148,7 @@ export type Database = {
           template_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           descricao?: string | null
           id?: string
@@ -1164,6 +1188,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_evento_jml"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           colaborador_id?: string | null
           colaborador_nome?: string | null
@@ -1230,6 +1255,7 @@ export type Database = {
           updated_at: string
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           aprovador?: string | null
           colaborador_id?: string | null
@@ -1302,6 +1328,7 @@ export type Database = {
           status: string
           terceiro_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           actor_attribution: string
@@ -1350,7 +1377,7 @@ export type Database = {
       }
       iam_agent_status: {
         Row: {
-          details: Json
+          details: NonNullable<Json>
           execute_mode: boolean | null
           host: string | null
           last_claim_at: string | null
@@ -1360,8 +1387,9 @@ export type Database = {
           owner: string
           version: string | null
         }
+        ComputedFields: never
         Insert: {
-          details?: Json
+          details?: NonNullable<Json>
           execute_mode?: boolean | null
           host?: string | null
           last_claim_at?: string | null
@@ -1372,7 +1400,7 @@ export type Database = {
           version?: string | null
         }
         Update: {
-          details?: Json
+          details?: NonNullable<Json>
           execute_mode?: boolean | null
           host?: string | null
           last_claim_at?: string | null
@@ -1399,6 +1427,7 @@ export type Database = {
           source: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           correlation_id?: string | null
@@ -1447,6 +1476,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_evento_jml"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_created_at?: string | null
           colaborador_id?: string | null
@@ -1501,6 +1531,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_evento_jml"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_created_at?: string | null
           colaborador_id?: string | null
@@ -1568,6 +1599,7 @@ export type Database = {
           terceiro_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type?: string | null
           approved_at?: string | null
@@ -1661,6 +1693,7 @@ export type Database = {
           terceiro_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type?: string | null
           approved_at?: string | null
@@ -1740,7 +1773,7 @@ export type Database = {
           lease_expires_at: string | null
           max_retries: number
           next_retry_at: string | null
-          payload_json: Json
+          payload_json: NonNullable<Json>
           processed_at: string | null
           processed_by: string | null
           rejection_reason: string | null
@@ -1754,6 +1787,7 @@ export type Database = {
           terceiro_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           approved_at?: string | null
@@ -1770,7 +1804,7 @@ export type Database = {
           lease_expires_at?: string | null
           max_retries?: number
           next_retry_at?: string | null
-          payload_json: Json
+          payload_json: NonNullable<Json>
           processed_at?: string | null
           processed_by?: string | null
           rejection_reason?: string | null
@@ -1800,7 +1834,7 @@ export type Database = {
           lease_expires_at?: string | null
           max_retries?: number
           next_retry_at?: string | null
-          payload_json?: Json
+          payload_json?: NonNullable<Json>
           processed_at?: string | null
           processed_by?: string | null
           rejection_reason?: string | null
@@ -1862,6 +1896,7 @@ export type Database = {
           terceiro_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type?: string | null
           approved_at?: string | null
@@ -1938,6 +1973,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id?: string | null
           created_at?: string
@@ -1983,6 +2019,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -2022,6 +2059,7 @@ export type Database = {
           technical_status: string
           version_sha256: string
         }
+        ComputedFields: never
         Insert: {
           acc_id: string
           cargo_id?: string | null
@@ -2083,12 +2121,13 @@ export type Database = {
           macro_area_name: string
           required_for_role: string
           sod_flag: string
-          source_data: Json
+          source_data: NonNullable<Json>
           source_row: number
           system_name: string
           technical_status: string
           version_sha256: string
         }
+        ComputedFields: never
         Insert: {
           acc_id: string
           access_type?: string
@@ -2101,7 +2140,7 @@ export type Database = {
           macro_area_name: string
           required_for_role?: string
           sod_flag?: string
-          source_data: Json
+          source_data: NonNullable<Json>
           source_row: number
           system_name: string
           technical_status?: string
@@ -2119,7 +2158,7 @@ export type Database = {
           macro_area_name?: string
           required_for_role?: string
           sod_flag?: string
-          source_data?: Json
+          source_data?: NonNullable<Json>
           source_row?: number
           system_name?: string
           technical_status?: string
@@ -2157,6 +2196,7 @@ export type Database = {
           sha256: string
           source_name: string
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           expected_count: number
@@ -2181,6 +2221,7 @@ export type Database = {
           updated_at: string
           valor: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           descricao?: string | null
@@ -2204,6 +2245,7 @@ export type Database = {
           id: string
           perfil_id: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id: string
           created_at?: string
@@ -2241,6 +2283,7 @@ export type Database = {
           perfil_id: string
           perfil_interno_id: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id: string
           created_at?: string
@@ -2292,6 +2335,7 @@ export type Database = {
           perfil_id: string
           terceiro_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           colaborador_id?: string | null
@@ -2353,6 +2397,7 @@ export type Database = {
           id: string
           perfil_id: string
         }
+        ComputedFields: never
         Insert: {
           grupo_id: string
           id?: string
@@ -2386,6 +2431,7 @@ export type Database = {
           licenca_id: string
           perfil_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           licenca_id: string
@@ -2423,6 +2469,7 @@ export type Database = {
           permissao: string
           site_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2482,6 +2529,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_perfil"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -2513,6 +2561,7 @@ export type Database = {
           nome: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           avatar_url?: string | null
@@ -2557,6 +2606,7 @@ export type Database = {
           terceiro_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           area_nome?: string | null
           cargo_nome?: string | null
@@ -2655,6 +2705,7 @@ export type Database = {
           total_itens: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aplicacao_id?: string | null
           concluida_em?: string | null
@@ -2727,6 +2778,7 @@ export type Database = {
           pessoa: string
           pessoa_id: string
         }
+        ComputedFields: never
         Insert: {
           audit_id: string
           captured_at?: string
@@ -2763,8 +2815,9 @@ export type Database = {
           source_filename: string
           source_modified_at: string
           source_sha256: string
-          summary: Json
+          summary: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           canonical_rows: number
           collected_at: string
@@ -2778,7 +2831,7 @@ export type Database = {
           source_filename: string
           source_modified_at: string
           source_sha256: string
-          summary: Json
+          summary: NonNullable<Json>
         }
         Update: {
           canonical_rows?: number
@@ -2793,24 +2846,25 @@ export type Database = {
           source_filename?: string
           source_modified_at?: string
           source_sha256?: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
       sharepoint_ownership_batches: {
         Row: {
           batch_no: number
-          payload: Json
+          payload: NonNullable<Json>
           run_id: string
         }
+        ComputedFields: never
         Insert: {
           batch_no: number
-          payload: Json
+          payload: NonNullable<Json>
           run_id: string
         }
         Update: {
           batch_no?: number
-          payload?: Json
+          payload?: NonNullable<Json>
           run_id?: string
         }
         Relationships: []
@@ -2825,6 +2879,7 @@ export type Database = {
           owner_count: number
           site_count: number
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
           collected_at: string
@@ -2855,6 +2910,7 @@ export type Database = {
           parent_id: string | null
           site_db_id: string
         }
+        ComputedFields: never
         Insert: {
           caminho?: string | null
           created_at?: string
@@ -2902,6 +2958,7 @@ export type Database = {
           sync_status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -2947,6 +3004,7 @@ export type Database = {
           site_db_id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           first_seen_at?: string
@@ -2991,6 +3049,7 @@ export type Database = {
           updated_at: string
           verified_at: string
         }
+        ComputedFields: never
         Insert: {
           direct_permission_status?: string
           site_admin_status?: string
@@ -3027,6 +3086,7 @@ export type Database = {
           site_id: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3053,6 +3113,7 @@ export type Database = {
           perfil_b_id: string
           severidade: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -3117,6 +3178,7 @@ export type Database = {
           users_total: number | null
           users_updated: number | null
         }
+        ComputedFields: never
         Insert: {
           apps_created?: number | null
           apps_percent?: number | null
@@ -3193,6 +3255,7 @@ export type Database = {
           ultima_revalidacao: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           conta_servico?: boolean
@@ -3243,6 +3306,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -3262,6 +3326,7 @@ export type Database = {
           em_uso_calc: number | null
           licenca_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -3282,8 +3347,11 @@ export type Database = {
         Args: { p_ids: string[]; p_motivo: string }
         Returns: number
       }
-      admin_usuarios_resumo: { Args: never; Returns: Json }
-      agent_offline_check: { Args: never; Returns: undefined }
+      admin_usuarios_resumo: { Args: Record<PropertyKey, never>; Returns: Json }
+      agent_offline_check: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       agent_refresh_request: {
         Args: { p_min_interval_min?: number; p_task: string }
         Returns: Json
@@ -3337,7 +3405,7 @@ export type Database = {
         }
         Returns: Json
       }
-      audit_operador: { Args: never; Returns: string }
+      audit_operador: { Args: Record<PropertyKey, never>; Returns: string }
       claim_iam_queue_items: {
         Args: {
           p_action_types?: string[]
@@ -3361,7 +3429,7 @@ export type Database = {
           lease_expires_at: string | null
           max_retries: number
           next_retry_at: string | null
-          payload_json: Json
+          payload_json: NonNullable<Json>
           processed_at: string | null
           processed_by: string | null
           rejection_reason: string | null
@@ -3381,6 +3449,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      cleanup_expired_iam_change_backups: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       colaborador_salvar: {
         Args: { p_dados: Json; p_id: string; p_operador?: string }
@@ -3411,7 +3483,7 @@ export type Database = {
           lease_expires_at: string | null
           max_retries: number
           next_retry_at: string | null
-          payload_json: Json
+          payload_json: NonNullable<Json>
           processed_at: string | null
           processed_by: string | null
           rejection_reason: string | null
@@ -3463,7 +3535,7 @@ export type Database = {
         Returns: Json
       }
       dashboard_kpis: { Args: { p_days?: number }; Returns: Json }
-      dashboard_metrics: { Args: never; Returns: Json }
+      dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       dashboard_people_series: { Args: { p_days?: number }; Returns: Json }
       dashboard_series: { Args: { p_days?: number }; Returns: Json }
       excecao_decidir: {
@@ -3479,7 +3551,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      hermes_inbox: { Args: never; Returns: Json }
+      hermes_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       iam_active_perfil_ids: {
         Args: {
           p_colaborador_id: string
@@ -3492,8 +3564,11 @@ export type Database = {
         Args: { p_details?: Json; p_kind: string; p_owner: string }
         Returns: undefined
       }
-      iam_assert_operator: { Args: never; Returns: undefined }
-      iam_backup_actor: { Args: never; Returns: string }
+      iam_assert_operator: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      iam_backup_actor: { Args: Record<PropertyKey, never>; Returns: string }
       iam_effective_access: {
         Args: { p_colaborador_id?: string; p_terceiro_id?: string }
         Returns: {
@@ -3614,7 +3689,10 @@ export type Database = {
         }
         Returns: string
       }
-      iam_queue_pre_claim_guards: { Args: never; Returns: undefined }
+      iam_queue_pre_claim_guards: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       iam_queue_reprocessar: { Args: { p_ids: string[] }; Returns: number }
       iam_queue_reprocessar_falhas: {
         Args: { p_action_types?: string[] }
@@ -3624,7 +3702,7 @@ export type Database = {
         Args: { p_action: string; p_payload: Json; p_resource_key: string }
         Returns: string
       }
-      iam_queue_stats: { Args: never; Returns: Json }
+      iam_queue_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       iam_resolve_email: { Args: { p_text: string }; Returns: string }
       iam_resource_template: {
         Args: {
@@ -3696,7 +3774,7 @@ export type Database = {
         Args: { p_id: string; p_observacao?: string; p_status: string }
         Returns: Json
       }
-      quarentena_triagem: { Args: never; Returns: Json }
+      quarentena_triagem: { Args: Record<PropertyKey, never>; Returns: Json }
       request_privileged_access: {
         Args: {
           p_action: string
@@ -3756,7 +3834,7 @@ export type Database = {
         Returns: Json
       }
       rh_dashboard_events: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ad_ts: string
           ad_verified: boolean
