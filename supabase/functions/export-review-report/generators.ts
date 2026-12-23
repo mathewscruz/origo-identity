@@ -24,7 +24,7 @@ const SOURCE = "IAM | Órigo Access & Identity";
 const argb = (color: string) => `FF${color}`;
 const hex = (color: string) => `#${color}`;
 
-export const DECISION_COLUMNS = ["Pessoa", "Categoria", "Cargo / empresa", "Área / revalidação", "Perfil / recurso", "Tipo de acesso", "Origem", "Decisão", "Decidido por", "Decidido em", "Enviado ao agente em"];
+export const DECISION_COLUMNS = ["Pessoa", "Categoria", "Cargo / empresa", "Área / revalidação", "Perfil / recurso", "Tipo de acesso", "Origem", "Decisão", "Decidido por", "Decidido em", "Enviado pelo IAM em"];
 export const EXECUTION_COLUMNS = ["Ação", "Conta", "Recurso", "Status", "Resultado", "Processado em"];
 
 type Metric = { label: string; value: string | number; color?: string };
@@ -39,10 +39,6 @@ function metrics(summary: Record<string, string | number>): Metric[] {
     { label: "Itens de acesso", value: summary["Itens de acesso"] },
     { label: "Mantidos", value: summary["Mantidos"], color: GREEN },
     { label: revokedKey(summary), value: summary[revokedKey(summary)], color: RED },
-    { label: "Execuções concluídas", value: summary["Execuções concluídas"], color: GREEN },
-    { label: "Sem decisão", value: summary["Sem decisão"], color: AMBER },
-    { label: "Ações do Hermes", value: summary["Ações do Hermes"] },
-    { label: "Execuções pendentes", value: summary["Execuções pendentes"], color: AMBER },
   ];
 }
 
@@ -163,15 +159,12 @@ export async function generateExcel(report: ReviewReportData): Promise<Uint8Arra
   summary.getRow(5).height = 22;
 
   const cards = metrics(report.summary);
-  cards.slice(0, 4).forEach((metric, index) => addExcelMetric(summary, metric, 7, 1 + index * 2));
-  cards.slice(4).forEach((metric, index) => addExcelMetric(summary, metric, 11, 1 + index * 2));
-  for (const row of [7, 11]) {
-    summary.getRow(row).height = 18;
-    summary.getRow(row + 1).height = 25;
-    summary.getRow(row + 2).height = 20;
-  }
+  cards.forEach((metric, index) => addExcelMetric(summary, metric, 7, 1 + index * 2));
+  summary.getRow(7).height = 18;
+  summary.getRow(8).height = 25;
+  summary.getRow(9).height = 20;
 
-  mergedText(summary, "A15:H15", "IDENTIFICAÇÃO E RASTREABILIDADE", { size: 9, bold: true, color: { argb: argb(BRAND) } });
+  mergedText(summary, "A11:H11", "IDENTIFICAÇÃO E RASTREABILIDADE", { size: 9, bold: true, color: { argb: argb(BRAND) } });
   const left = [
     ["Aplicação", report.summary["Aplicação"]],
     ["Tipo", report.summary["Tipo"]],
@@ -187,7 +180,7 @@ export async function generateExcel(report: ReviewReportData): Promise<Uint8Arra
     ["Encerrada por", report.summary["Encerrada por"]],
   ];
   for (let index = 0; index < left.length; index++) {
-    const row = 16 + index;
+    const row = 12 + index;
     summary.getRow(row).height = 24;
     summary.getCell(row, 1).value = left[index][0];
     summary.getCell(row, 1).font = { name: "Arial", size: 9, bold: true, color: { argb: argb(MUTED) } };
@@ -198,26 +191,23 @@ export async function generateExcel(report: ReviewReportData): Promise<Uint8Arra
     summary.getCell(row, 5).fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(LIGHT) } };
     mergedText(summary, `F${row}:H${row}`, right[index][1], { size: 9 });
   }
-  summary.getCell("A21").value = "ID da campanha";
-  summary.getCell("A21").font = { name: "Arial", size: 9, bold: true, color: { argb: argb(MUTED) } };
-  summary.getCell("A21").fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(LIGHT) } };
-  mergedText(summary, "B21:H21", String(report.summary["ID da campanha"]), { size: 9 });
-  mergedText(summary, "A22:H22", `Execuções com falha: ${report.summary["Execuções com falha"]} · Execuções canceladas / recusadas: ${report.summary["Execuções canceladas / recusadas"]}`, {
-    size: 9, color: { argb: argb(MUTED) },
-  });
+  summary.getCell("A17").value = "ID da campanha";
+  summary.getCell("A17").font = { name: "Arial", size: 9, bold: true, color: { argb: argb(MUTED) } };
+  summary.getCell("A17").fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(LIGHT) } };
+  mergedText(summary, "B17:H17", String(report.summary["ID da campanha"]), { size: 9 });
 
   if (report.notes.length) {
-    paintRange(summary, 24, 26, 1, 8, "EAF4F2");
-    mergedText(summary, "A24:H24", "NOTA DE INTEGRAÇÃO — CMS", { size: 9, bold: true, color: { argb: argb(BRAND) } });
-    mergedText(summary, "A25:H26", report.notes.join("\n"), { size: 10, color: { argb: argb(DARK) } });
-    summary.getRow(24).height = 20;
-    summary.getRow(25).height = 25;
-    summary.getRow(26).height = 25;
+    paintRange(summary, 20, 22, 1, 8, "EAF4F2");
+    mergedText(summary, "A20:H20", "NOTA DE INTEGRAÇÃO — CMS", { size: 9, bold: true, color: { argb: argb(BRAND) } });
+    mergedText(summary, "A21:H22", report.notes.join("\n"), { size: 10, color: { argb: argb(DARK) } });
+    summary.getRow(20).height = 20;
+    summary.getRow(21).height = 25;
+    summary.getRow(22).height = 25;
   }
-  mergedText(summary, "A28:H28", `Criado por IAM · Gerado por ${report.summary["Gerado por"]} · Exportação registrada na Auditoria do IAM`, {
+  mergedText(summary, "A24:H24", `Criado por IAM · Gerado por ${report.summary["Gerado por"]} · Exportação registrada na Auditoria do IAM`, {
     size: 8, color: { argb: argb(MUTED) },
   }, { horizontal: "center" });
-  summary.pageSetup.printArea = "A1:H28";
+  summary.pageSetup.printArea = "A1:H24";
   printSetup(summary);
 
   addDataSheet(workbook, "Decisões", DECISION_COLUMNS, report.decisions);
@@ -308,22 +298,18 @@ function drawExecutiveSummary(doc: PdfDoc, report: ReviewReportData) {
   const width = doc.page.width - 80;
   doc.rect(0, 0, doc.page.width, 7).fill(hex(BRAND));
   doc.font("Body-Bold").fontSize(11).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY", 40, 25);
-  doc.roundedRect(doc.page.width - 190, 22, 150, 24, 12).fillAndStroke("#EAF4F2", "#C7DCD8");
-  doc.font("Body-Bold").fontSize(7.5).fillColor(hex(DARK)).text("EVIDÊNCIA DE AUDITORIA", doc.page.width - 180, 30, { width: 130, align: "center" });
   doc.font("Body-Bold").fontSize(20).fillColor(hex(DARK)).text(String(report.summary["Campanha"]), 40, 61, {
     width: doc.page.width - 100, height: 45, ellipsis: true, lineGap: 1,
   });
   doc.font("Body").fontSize(9).fillColor(hex(MUTED)).text("Relatório executivo de revisão de acesso", 40, 112);
   doc.moveTo(40, 135).lineTo(doc.page.width - 40, 135).lineWidth(1).strokeColor(hex(BORDER)).stroke();
 
-  const cards = metrics(report.summary).slice(0, 5);
+  const cards = metrics(report.summary);
   const gap = 10;
-  const cardWidth = (width - gap * 4) / 5;
+  const cardWidth = (width - gap * 3) / 4;
   cards.forEach((metric, index) => drawPdfMetric(doc, metric, 40 + index * (cardWidth + gap), 150, cardWidth));
-  const executionLine = `Sem decisão: ${report.summary["Sem decisão"]}   ·   Ações do Hermes: ${report.summary["Ações do Hermes"]}   ·   Pendentes: ${report.summary["Execuções pendentes"]}   ·   Falhas: ${report.summary["Execuções com falha"]}   ·   Canceladas / recusadas: ${report.summary["Execuções canceladas / recusadas"]}`;
-  doc.font("Body").fontSize(7.5).fillColor(hex(MUTED)).text(executionLine, 40, 229, { width, align: "center", height: 12, ellipsis: true });
 
-  doc.font("Body-Bold").fontSize(9).fillColor(hex(BRAND)).text("IDENTIFICAÇÃO E RASTREABILIDADE", 40, 258);
+  doc.font("Body-Bold").fontSize(9).fillColor(hex(BRAND)).text("IDENTIFICAÇÃO E RASTREABILIDADE", 40, 248);
   const left = [
     ["Aplicação", report.summary["Aplicação"]],
     ["Tipo", report.summary["Tipo"]],
@@ -339,18 +325,18 @@ function drawExecutiveSummary(doc: PdfDoc, report: ReviewReportData) {
     ["Encerrada por", report.summary["Encerrada por"]],
   ];
   for (let index = 0; index < left.length; index++) {
-    const y = 280 + index * 32;
+    const y = 270 + index * 32;
     drawMetadata(doc, String(left[index][0]), left[index][1], 40, y, 350);
     drawMetadata(doc, String(right[index][0]), right[index][1], 430, y, 350);
   }
-  doc.font("Body-Bold").fontSize(7).fillColor(hex(MUTED)).text("ID DA CAMPANHA", 40, 445);
-  doc.font("Body").fontSize(8).fillColor(hex(TEXT)).text(String(report.summary["ID da campanha"]), 135, 444, { width: 640, height: 12, ellipsis: true });
+  doc.font("Body-Bold").fontSize(7).fillColor(hex(MUTED)).text("ID DA CAMPANHA", 40, 425);
+  doc.font("Body").fontSize(8).fillColor(hex(TEXT)).text(String(report.summary["ID da campanha"]), 135, 424, { width: 640, height: 12, ellipsis: true });
 
   if (report.notes.length) {
-    doc.roundedRect(40, 473, width, 58, 5).fillAndStroke("#EAF4F2", "#B7D8D3");
-    doc.rect(40, 473, 4, 58).fill(hex(BRAND));
-    doc.font("Body-Bold").fontSize(8).fillColor(hex(BRAND)).text("NOTA DE INTEGRAÇÃO — CMS", 54, 482);
-    doc.font("Body").fontSize(8.2).fillColor(hex(DARK)).text(report.notes.join("\n"), 54, 497, { width: width - 28, height: 28, lineGap: 1.2, ellipsis: true });
+    doc.roundedRect(40, 453, width, 58, 5).fillAndStroke("#EAF4F2", "#B7D8D3");
+    doc.rect(40, 453, 4, 58).fill(hex(BRAND));
+    doc.font("Body-Bold").fontSize(8).fillColor(hex(BRAND)).text("NOTA DE INTEGRAÇÃO — CMS", 54, 462);
+    doc.font("Body").fontSize(8.2).fillColor(hex(DARK)).text(report.notes.join("\n"), 54, 477, { width: width - 28, height: 28, lineGap: 1.2, ellipsis: true });
   }
 }
 
@@ -389,16 +375,16 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
     `${row["Pessoa"]}\n${row["Categoria"]}`,
     `${row["Cargo / empresa"]}\n${row["Área / revalidação"]}`,
     `${row["Perfil / recurso"]}\n${row["Tipo de acesso"]}`,
-    row["Origem"], row["Decisão"], row["Decidido por"], row["Decidido em"], row["Enviado ao agente em"],
+    row["Origem"], row["Decisão"], row["Decidido por"], row["Decidido em"], row["Enviado pelo IAM em"],
   ]);
   drawTable(doc, [
     { label: "Pessoa", width: 114 }, { label: "Cargo / área", width: 114 }, { label: "Acesso", width: 140 },
     { label: "Origem", width: 58 }, { label: "Decisão", width: 54 }, { label: "Decidido por", width: 92 },
-    { label: "Decidido em", width: 78 }, { label: "Enviado ao agente", width: 110 },
+    { label: "Decidido em", width: 78 }, { label: "Enviado pelo IAM", width: 110 },
   ], decisionRows, 99);
 
   doc.addPage();
-  addSectionTitle(doc, "Execução pelo Órigo Agente", `${report.execution.length} ação(ões) originada(s) por esta revisão`);
+  addSectionTitle(doc, "Execução pelo IAM", `${report.execution.length} ação(ões) originada(s) por esta revisão`);
   if (report.execution.length) {
     drawTable(doc, [
       { label: "Ação", width: 110 }, { label: "Conta", width: 140 }, { label: "Recurso", width: 125 },
@@ -407,7 +393,7 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
   } else {
     doc.roundedRect(40, 116, doc.page.width - 80, 92, 6).fillAndStroke("#F7FAF9", hex(BORDER));
     doc.font("Body-Bold").fontSize(11).fillColor(hex(DARK)).text("Nenhuma execução técnica registrada", 60, 137);
-    doc.font("Body").fontSize(9).fillColor(hex(MUTED)).text("Não há ações do Órigo Agente vinculadas a esta revisão. As decisões da campanha estão registradas na seção anterior.", 60, 161, { width: 700 });
+    doc.font("Body").fontSize(9).fillColor(hex(MUTED)).text("Não há ações do IAM vinculadas a esta revisão. As decisões da campanha estão registradas na seção anterior.", 60, 161, { width: 700 });
   }
 
   const range = doc.bufferedPageRange();

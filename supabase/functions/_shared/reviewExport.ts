@@ -62,7 +62,7 @@ export function buildDecisionRows(items: ReviewRow[], isTerceiros: boolean): Dec
     "Decisão": item.decisao === "manter" ? "Manter" : item.decisao === "revogar" ? (isTerceiros ? "Desligar" : "Revogar") : "Sem decisão",
     "Decidido por": item.decidido_por || "—",
     "Decidido em": formatDateTime(item.decidido_em),
-    "Enviado ao agente em": formatDateTime(item.executado_em),
+    "Enviado pelo IAM em": formatDateTime(item.executado_em),
   }));
 }
 
@@ -97,7 +97,7 @@ export function reviewSummary(review: ReviewRow, items: ReviewRow[], execution: 
     "Mantidos": items.filter((item) => item.decisao === "manter").length,
     [isTerceiros ? "Desligados" : "Revogados"]: items.filter((item) => item.decisao === "revogar").length,
     "Sem decisão": items.filter((item) => !item.decisao).length,
-    "Ações do Hermes": execution.length,
+    "Ações do IAM": execution.length,
     "Execuções concluídas": execution.filter((item) => item.status === "success").length,
     "Execuções pendentes": open,
     "Execuções com falha": execution.filter((item) => item.status === "failed").length,
