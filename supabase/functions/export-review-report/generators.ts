@@ -1,6 +1,7 @@
 import PDFDocument from "npm:pdfkit@0.15.2";
 import ExcelJS from "npm:exceljs@4.4.0";
 import type { DecisionExportRow, ExecutionExportRow } from "../_shared/reviewExport.ts";
+import { BOLD_FONT, REGULAR_FONT } from "./fonts.ts";
 
 export interface ReviewReportData {
   summary: Record<string, string | number>;
@@ -83,7 +84,7 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
 
   const header = () => {
     let x = margin;
-    doc.font("Helvetica-Bold").fontSize(7).fillColor("#173F3B");
+    doc.font("Body-Bold").fontSize(7).fillColor("#173F3B");
     for (const column of columns) {
       doc.rect(x, y, column.width, 24).fillAndStroke("#EAF4F2", "#C7DCD8");
       doc.fillColor("#173F3B").text(column.label, x + 4, y + 6, { width: column.width - 8, height: 14, ellipsis: true });
@@ -93,7 +94,7 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
   };
 
   header();
-  doc.font("Helvetica").fontSize(6.5);
+  doc.font("Body").fontSize(6.5);
   for (const row of rows) {
     const heights = row.map((value, index) => doc.heightOfString(value || "—", {
       width: columns[index].width - 8, align: "left", lineGap: 1,
@@ -102,9 +103,9 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
     if (y + height > bottom) {
       doc.addPage();
       y = 36;
-      doc.font("Helvetica-Bold").fontSize(7);
+      doc.font("Body-Bold").fontSize(7);
       header();
-      doc.font("Helvetica").fontSize(6.5);
+      doc.font("Body").fontSize(6.5);
     }
     let x = margin;
     row.forEach((value, index) => {
@@ -121,17 +122,24 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
 }
 
 function addSectionTitle(doc: PdfDoc, title: string, subtitle: string) {
-  doc.font("Helvetica-Bold").fontSize(18).fillColor("#173F3B").text(title, 36, 32, { width: 650 });
-  doc.font("Helvetica").fontSize(8).fillColor("#5F7370").text(subtitle, 36, 57, { width: 760 });
+  doc.font("Body-Bold").fontSize(18).fillColor("#173F3B").text(title, 36, 32, { width: 650 });
+  doc.font("Body").fontSize(8).fillColor("#5F7370").text(subtitle, 36, 57, { width: 760 });
   doc.moveTo(36, 75).lineTo(doc.page.width - 36, 75).lineWidth(1).strokeColor("#16968D").stroke();
 }
 
 export async function generatePdf(report: ReviewReportData): Promise<Uint8Array> {
-  const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 36, bufferPages: true, info: {
+  const decodeFont = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+  const regularFont = decodeFont(REGULAR_FONT);
+  const boldFont = decodeFont(BOLD_FONT);
+  const doc = new PDFDocument({ autoFirstPage: false, size: "A4", layout: "landscape", margin: 36, bufferPages: true, info: {
     Title: String(report.summary["Campanha"] || "Revisão de acesso"),
     Author: "Órigo Access & Identity",
     Subject: "Resultado de campanha de revisão de acesso",
   } });
+  doc.registerFont("Body", regularFont);
+  doc.registerFont("Body-Bold", boldFont);
+  doc.font("Body");
+  doc.addPage();
   const chunks: Uint8Array[] = [];
   const finished = new Promise<Uint8Array>((resolve, reject) => {
     doc.on("data", (chunk: Uint8Array) => chunks.push(new Uint8Array(chunk)));
@@ -145,9 +153,9 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
     });
   });
 
-  doc.font("Helvetica-Bold").fontSize(11).fillColor("#16968D").text("ÓRIGO ACCESS & IDENTITY", 36, 30);
-  doc.font("Helvetica-Bold").fontSize(22).fillColor("#173F3B").text("Resultado da revisão de acesso", 36, 53, { width: 760 });
-  doc.font("Helvetica").fontSize(9).fillColor("#5F7370").text("Relatório gerado para evidência de auditoria externa", 36, 84);
+  doc.font("Body-Bold").fontSize(11).fillColor("#16968D").text("ÓRIGO ACCESS & IDENTITY", 36, 30);
+  doc.font("Body-Bold").fontSize(22).fillColor("#173F3B").text("Resultado da revisão de acesso", 36, 53, { width: 760 });
+  doc.font("Body").fontSize(9).fillColor("#5F7370").text("Relatório gerado para evidência de auditoria externa", 36, 84);
   const entries = Object.entries(report.summary);
   const summaryRows: string[][] = [];
   for (let index = 0; index < entries.length; index += 2) {
@@ -182,7 +190,7 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
       { label: "Status", width: 70 }, { label: "Resultado", width: 225 }, { label: "Processado em", width: 85 },
     ], report.execution.map((row) => EXECUTION_COLUMNS.map((column) => row[column])), 88);
   } else {
-    doc.font("Helvetica").fontSize(10).fillColor("#5F7370").text("Nenhuma ação de revogação ou desligamento foi necessária nesta campanha.", 36, 100, { width: 740 });
+    doc.font("Body").fontSize(10).fillColor("#5F7370").text("Nenhuma ação de revogação ou desligamento foi necessária nesta campanha.", 36, 100, { width: 740 });
   }
 
   const range = doc.bufferedPageRange();
@@ -190,7 +198,7 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
     doc.switchToPage(index);
     const bottomMargin = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
-    doc.font("Helvetica").fontSize(7).fillColor("#5F7370").text(
+    doc.font("Body").fontSize(7).fillColor("#5F7370").text(
       `Órigo Access & Identity · ${String(report.summary["ID da campanha"])} · Página ${index + 1} de ${range.count}`,
       36, doc.page.height - 27, { width: doc.page.width - 72, align: "center", lineBreak: false },
     );

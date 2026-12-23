@@ -89,6 +89,7 @@ const AUD: Record<string, (p: string | null) => string> = {
   quarentena_descartado: (p) => `Descartou pendência do RH${p ? ` de ${p}` : ""}`,
   criar_revisao: () => "Abriu uma campanha de revisão de acessos",
   concluir_revisao: () => "Concluiu uma revisão de acessos",
+  exportar_revisao: () => "Exportou o resultado de uma revisão para auditoria",
   reset_senha_solicitado: (p) => `Pediu a redefinição de senha de ${P(p)}`,
   criar_aplicacao: () => "Cadastrou uma aplicação", criar_perfil: () => "Criou um perfil de acesso", editar_perfil: () => "Editou um perfil de acesso",
   criar_usuario: () => "Criou um usuário do painel",
@@ -139,4 +140,3 @@ export function isHermesActor(ator: string | null | undefined): boolean {
   const a = ator.trim().toLowerCase().replace(/[\s_]+/g, "-");
   return /^(hermes|origo-agent)/.test(a);
 }
-

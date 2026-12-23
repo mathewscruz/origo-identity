@@ -5,7 +5,7 @@ import {
   Activity, AppWindow, ArrowUpRight, Briefcase, CheckCircle2, ClipboardCheck, Clock, Key, Loader2, Settings, Shield,
   UserCheck, UserMinus, UserPlus, Users, XCircle, AlertTriangle, ScrollText, Upload, Pencil, Trash2, RefreshCw,
   IdCard, Ticket, ShieldAlert, ShieldPlus, ShieldMinus, ToggleRight, ArrowLeftRight, Link2, LockKeyhole, CloudUpload,
-  Gavel, RotateCcw, Terminal,
+  Gavel, RotateCcw, Terminal, Download,
 } from "lucide-react";
 import HermesIcon from "@/components/icons/HermesIcon";
 import { Badge } from "@/components/ui/badge";
@@ -75,7 +75,7 @@ const ACAO_LABELS: Record<string, string> = {
   atribuir_grupo_individual: "Grupo concedido (direto)", atribuir_licenca_individual: "Licença concedida (direta)", atribuir_app_individual: "Aplicação concedida (direta)",
   atribuir_sharepoint_individual: "SharePoint concedido (direto)", revogar_individual: "Acesso direto revogado",
   aprovar_excecao: "Exceção aprovada", rejeitar_excecao: "Exceção rejeitada", expirar_excecao: "Exceção expirada", bloquear_desativacao_excecao: "Desativação bloqueada por exceção",
-  criar_revisao: "Campanha de revisão criada", concluir_revisao: "Revisão concluída", cancelar_revisao: "Revisão cancelada", email_revisao: "E-mail de revisão",
+  criar_revisao: "Campanha de revisão criada", concluir_revisao: "Revisão concluída", cancelar_revisao: "Revisão cancelada", email_revisao: "E-mail de revisão", exportar_revisao: "Resultado de revisão exportado",
   decidir_iam_queue: "Decisão na fila", reprocessar_falhas: "Falhas reprocessadas", reset_senha_solicitado: "Reset de senha solicitado", reset_senha_negado: "Reset de senha negado",
   jml_joiner_iniciado: "Joiner iniciado", jml_mover_iniciado: "Mover iniciado", jml_leaver_iniciado: "Leaver iniciado", jml_pre_leaver_iniciado: "Pré-leaver iniciado", jml_mover: "Mover executado",
   iniciar_evento_jml: "Evento JML iniciado", importar: "Base do RH importada", sync: "Sincronização", executar: "Execução", auditar_amostragem: "Auditoria por amostragem",
@@ -125,6 +125,7 @@ export const ACAO_ICON: Record<string, IconTone> = {
   criar_revisao: { icon: ClipboardCheck, tone: T.brand },
   excluir_revisao: { icon: ClipboardCheck, tone: T.bad },
   email_revisao: { icon: ClipboardCheck, tone: T.brand },
+  exportar_revisao: { icon: Download, tone: T.brand },
   importar: { icon: CloudUpload, tone: T.info },
   equalizar_status_rh: { icon: CloudUpload, tone: T.info },
   sync: { icon: RefreshCw, tone: T.info },
