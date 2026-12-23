@@ -70,4 +70,4 @@
 ## Revisões sem corte e exportação para auditoria (23/12)
 - [x] Recuperar todos os itens e execuções das campanhas, inclusive acima de 1.000 linhas
 - [x] Exportar cada campanha em PDF e Excel com resumo, decisões e execução
-- [x] Validar arquivos, permissões e campanha real de 1.235 itens (PDF de 88 páginas; Excel com 1.235 decisões; Leitor bloqueado)
+- [x] Validar arquivos, permissões e campanha real de 1.235 itens (PDF completo; Excel com 1.235 decisões; Leitor bloqueado)
