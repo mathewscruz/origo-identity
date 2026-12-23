@@ -15,7 +15,7 @@ Deixar as buscas mais rápidas, previsíveis e consistentes em todo o IAM, sem r
 - Vários indicadores parecem acionáveis, mas não filtram: contratos de Terceiros, divergências de Contas de serviço e indicadores de Exceções.
 - A exportação da Auditoria limita o resultado a 5.000 linhas, em vez de garantir o mesmo recorte completo dos filtros.
 
-## Experência proposta
+## Experiência proposta
 
 1. **Busca principal consistente**
    - Campo com ícone, texto que informa os campos pesquisáveis e botão para limpar.
