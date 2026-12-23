@@ -277,7 +277,7 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
 }
 
 function addSectionTitle(doc: PdfDoc, title: string, subtitle: string) {
-  doc.image(ORIGO_LOGO_BYTES, 40, 15, { width: 20, height: 20 });
+  doc.image(ORIGO_LOGO_BYTES.buffer, 40, 15, { width: 20, height: 20 });
   doc.font("Body-Bold").fontSize(7).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY · EVIDÊNCIA DE AUDITORIA", 68, 23);
   doc.font("Body-Bold").fontSize(17).fillColor(hex(DARK)).text(title, 40, 43, { width: 650 });
   doc.font("Body").fontSize(8).fillColor(hex(MUTED)).text(subtitle, 40, 68, { width: 720 });
@@ -302,7 +302,7 @@ function drawMetadata(doc: PdfDoc, label: string, value: string | number, x: num
 function drawExecutiveSummary(doc: PdfDoc, report: ReviewReportData) {
   const width = doc.page.width - 80;
   doc.rect(0, 0, doc.page.width, 7).fill(hex(BRAND));
-  doc.image(ORIGO_LOGO_BYTES, 40, 18, { width: 32, height: 32 });
+  doc.image(ORIGO_LOGO_BYTES.buffer, 40, 18, { width: 32, height: 32 });
   doc.font("Body-Bold").fontSize(11).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY", 82, 28);
   doc.font("Body-Bold").fontSize(20).fillColor(hex(DARK)).text(String(report.summary["Campanha"]), 40, 61, {
     width: doc.page.width - 100, height: 45, ellipsis: true, lineGap: 1,
