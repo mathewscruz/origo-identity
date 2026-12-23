@@ -1,5 +1,6 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/queryPagination";
 
 /**
  * Hooks de leitura. Convenção: o primeiro elemento da queryKey começa com o nome
@@ -238,7 +239,12 @@ export function useRevisao(id: string | undefined) {
 export function useRevisaoItens(revisaoId: string | undefined) {
   return useQuery({
     queryKey: ["revisao_itens", revisaoId], enabled: !!revisaoId,
-    queryFn: async () => { const { data, error } = await supabase.from("revisao_itens").select("*").eq("revisao_id", revisaoId!); if (error) throw error; return data; },
+    queryFn: () => fetchAllPages(async (from, to, withCount) => {
+      let query = supabase.from("revisao_itens").select("*", withCount ? { count: "exact" } : undefined)
+        .eq("revisao_id", revisaoId!).order("colaborador_nome").order("id");
+      const result = await query.range(from, to);
+      return { data: result.data, error: result.error, count: result.count };
+    }),
     ...REFETCH_OPTS,
   });
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PUBLIC_APP_URL } from "@/lib/appUrl";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +15,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
+import ReviewExportMenu from "@/components/ReviewExportMenu";
 import { useRevisao, useRevisaoItens } from "@/hooks/useOrigoData";
+import { fetchAllPages } from "@/lib/queryPagination";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeFunction } from "@/lib/invokeFunction";
 import { useToast } from "@/hooks/use-toast";
@@ -40,9 +42,12 @@ function useRevisaoExecucao(id: string | undefined, enabled: boolean) {
     queryKey: ["iam_queue_revisao", id],
     enabled: !!id && enabled,
     queryFn: async () => {
-      const { data, error } = await (supabase as Row).from("iam_queue").select("id, action_type, status, target_identity, payload_json, result_message, error_code, processed_at").eq("requested_by", `revisao:${id}`).order("created_at");
-      if (error) throw error;
-      return (data ?? []) as Row[];
+      return fetchAllPages<Row>(async (from, to, withCount) => {
+        const result = await (supabase as Row).from("iam_queue")
+          .select("id, action_type, status, target_identity, payload_json, result_message, error_code, processed_at", withCount ? { count: "exact" } : undefined)
+          .eq("requested_by", `revisao:${id}`).order("created_at").order("id").range(from, to);
+        return { data: result.data, error: result.error, count: result.count };
+      });
     },
   });
 }
@@ -61,6 +66,7 @@ export default function RevisaoDetalhePage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"concluir" | "cancelar" | null>(null);
   const [justif, setJustif] = useState<Record<string, string>>({});
+  const [visibleCount, setVisibleCount] = useState(100);
   const isAtiva = revisao?.status === "em_andamento";
   const { data: execucao } = useRevisaoExecucao(id, revisao?.status === "concluida");
 
@@ -72,11 +78,14 @@ export default function RevisaoDetalhePage() {
     const s = search.toLowerCase();
     return [it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome].some((v) => (v || "").toLowerCase().includes(s));
   }).sort((a, b) => (a.colaborador_nome || "").localeCompare(b.colaborador_nome || "")), [itens, filtro, search]);
+  useEffect(() => { setVisibleCount(100); }, [search, filtro]);
 
   if (isLoading) return <div className="space-y-4 p-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}</div>;
   if (!revisao) return <div className="p-8"><EmptyState message="Revisão não encontrada." size="lg" /></div>;
 
   const all = (itens || []) as Row[];
+  const pessoas = new Set(all.map((it) => it.colaborador_id ? `c:${it.colaborador_id}` : it.terceiro_id ? `t:${it.terceiro_id}` : `n:${(it.colaborador_nome || "—").toLowerCase()}`)).size;
+  const shownLista = lista.slice(0, visibleCount);
   const mantidos = all.filter((it) => it.decisao === "manter").length;
   const revogados = all.filter((it) => it.decisao === "revogar").length;
   const pendentes = all.filter((it) => !it.decisao).length;
@@ -143,6 +152,7 @@ export default function RevisaoDetalhePage() {
         </>}
         actions={<>
           <Badge variant="outline" className={st.className}>{st.label}</Badge>
+          <ReviewExportMenu revisaoId={id!} disabled={busy !== null} />
           {externalUrl && isAtiva && (
             <>
               <Button variant="outline" size="sm" onClick={() => { navigator.clipboard?.writeText(externalUrl); toast({ title: "Link copiado" }); }}><Copy className="mr-1 h-3.5 w-3.5" />Copiar link</Button>
@@ -152,8 +162,9 @@ export default function RevisaoDetalhePage() {
         </>}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Acessos na campanha" value={all.length} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatCard label="Pessoas na campanha" value={pessoas} />
+        <StatCard label="Itens de acesso" value={all.length} />
         <StatCard label="Manter" value={mantidos} icon={CheckCircle2} tone="success" active={filtro === "manter"} onClick={() => setFiltro(filtro === "manter" ? "todos" : "manter")} />
         <StatCard label={REVOGAR} value={revogados} icon={XCircle} tone="destructive" active={filtro === "revogar"} onClick={() => setFiltro(filtro === "revogar" ? "todos" : "revogar")} />
         <StatCard label="Sem decisão" value={pendentes} tone={pendentes ? "warning" : "success"} active={filtro === "pendentes"} onClick={() => setFiltro(filtro === "pendentes" ? "todos" : "pendentes")} />
@@ -201,7 +212,7 @@ export default function RevisaoDetalhePage() {
             <th className="p-3 font-medium">Pessoa</th><th className="p-3 font-medium">Acesso</th><th className="p-3 font-medium hidden md:table-cell">Origem</th>
             <th className="p-3 font-medium">Decisão</th><th className="p-3 font-medium hidden lg:table-cell">Quem / quando</th>
           </tr></thead><tbody>
-            {lista.map((it: Row) => {
+            {shownLista.map((it: Row) => {
               const link = it.colaborador_id ? `/colaboradores/${it.colaborador_id}` : it.terceiro_id ? `/terceiros/${it.terceiro_id}` : null;
               return (
                 <tr key={it.id} className={`border-b last:border-0 ${it.decisao === "revogar" ? "bg-destructive/5" : it.decisao === "manter" ? "bg-success/5" : ""}`}>
@@ -229,6 +240,12 @@ export default function RevisaoDetalhePage() {
           </tbody></table></div>
         )}
       </CardContent></Card>
+      {lista.length > shownLista.length && (
+        <div className="flex flex-col items-center gap-2">
+          <Button variant="outline" onClick={() => setVisibleCount((count) => count + 100)}>Mostrar mais {Math.min(100, lista.length - shownLista.length)}</Button>
+          <p className="text-xs text-muted-foreground">Exibindo {shownLista.length} de {lista.length} itens</p>
+        </div>
+      )}
 
       {revisao.status === "concluida" && (
         <Card>

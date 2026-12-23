@@ -66,3 +66,8 @@
 - [x] M5 Detalhes, painéis laterais e janelas
 - [x] M6 Sobras no tablet
 - [x] M7 Varredura final 390 / 820 / deitado
+
+## Revisões sem corte e exportação para auditoria (23/12)
+- [ ] Recuperar todos os itens e execuções das campanhas, inclusive acima de 1.000 linhas
+- [ ] Exportar cada campanha em PDF e Excel com resumo, decisões e execução
+- [ ] Validar arquivos, permissões e campanha real de 1.235 itens
