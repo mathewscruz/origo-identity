@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDecisionRows, buildExecutionRows, distinctPeople, reviewSummary, safeFilename } from "../../supabase/functions/_shared/reviewExport";
+import { buildDecisionRows, buildExecutionRows, CMS_SSO_NOTE, distinctPeople, reviewNotes, reviewSummary, safeFilename } from "../../supabase/functions/_shared/reviewExport";
 
 const review = {
   id: "rev-1", nome: "Revisão — Aplicação Órigo", tipo: "aplicacao", status: "concluida",
@@ -18,13 +18,17 @@ describe("relatório de revisão para auditoria", () => {
     expect(summary["Pessoas"]).toBe(2);
     expect(summary["Itens de acesso"]).toBe(3);
     expect(summary["Mantidos"]).toBe(3);
+    expect(summary["Criado por"]).toBe("IAM");
+    expect(summary["Gerado por"]).toBe("auditor@origoenergia.com.br");
+    expect(summary).not.toHaveProperty("Criada por");
   });
 
-  it("preserva acentos, justificativa, decisão e origem", () => {
+  it("preserva acentos, decisão e origem sem exportar justificativa", () => {
     const [row] = buildDecisionRows([item({ decisao: "revogar", justificativa: "Não atua mais na área", decidido_por: "Gestor Órigo", decidido_em: "2026-12-23T12:00:00Z" })], false);
     expect(row["Pessoa"]).toBe("João da Conceição");
     expect(row["Decisão"]).toBe("Revogar");
-    expect(row["Justificativa"]).toBe("Não atua mais na área");
+    expect(row).not.toHaveProperty("Justificativa");
+    expect(JSON.stringify(row)).not.toContain("Não atua mais na área");
     expect(row["Origem"]).toBe("Manual (direto)");
     expect(row["Decidido em"]).toContain("23/12/2026");
   });
@@ -46,5 +50,13 @@ describe("relatório de revisão para auditoria", () => {
 
   it("gera nome de arquivo seguro e sem acentos", () => {
     expect(safeFilename("Revisão — Aplicação Órigo", "xlsx", "2026-12-23T12:00:00Z")).toBe("revisao-Revisao-Aplicacao-Origo-2026-12-23.xlsx");
+  });
+
+  it("inclui a nota de SSO somente para a aplicação CMS vinculada", () => {
+    expect(reviewNotes("CMS")).toEqual([CMS_SSO_NOTE]);
+    expect(reviewNotes(" cms ")).toEqual([CMS_SSO_NOTE]);
+    expect(reviewNotes("CMS Corporativo")).toEqual([]);
+    expect(reviewNotes("Aplicação Órigo")).toEqual([]);
+    expect(reviewNotes(null)).toEqual([]);
   });
 });

@@ -2,6 +2,12 @@ export type ReviewRow = Record<string, any>;
 export type DecisionExportRow = Record<string, string>;
 export type ExecutionExportRow = Record<string, string>;
 
+export const CMS_SSO_NOTE = "O CMS é integrado ao SSO da Microsoft. Sempre que um usuário é desligado, o acesso ao CMS é automaticamente desabilitado em decorrência do desligamento da identidade Microsoft.";
+
+export function reviewNotes(applicationName?: string | null): string[] {
+  return applicationName?.trim().toUpperCase() === "CMS" ? [CMS_SSO_NOTE] : [];
+}
+
 const ACTION_LABELS: Record<string, string> = {
   create: "Criar conta (AD)", create_if_not_exists: "Criar conta (AD, se não existir)",
   disable: "Desabilitar conta (AD)", disable_ad: "Desabilitar conta (AD)", disable_entra: "Desabilitar conta (Entra)",
@@ -54,7 +60,6 @@ export function buildDecisionRows(items: ReviewRow[], isTerceiros: boolean): Dec
     "Tipo de acesso": item.tipo === "terceiro" ? "Acesso de terceiro" : item.tipo === "individual" ? "Acesso direto" : "Perfil de acesso",
     "Origem": humanLabel(item.origem, ORIGIN_LABELS),
     "Decisão": item.decisao === "manter" ? "Manter" : item.decisao === "revogar" ? (isTerceiros ? "Desligar" : "Revogar") : "Sem decisão",
-    "Justificativa": item.justificativa || "—",
     "Decidido por": item.decidido_por || "—",
     "Decidido em": formatDateTime(item.decidido_em),
     "Enviado ao agente em": formatDateTime(item.executado_em),
@@ -82,7 +87,7 @@ export function reviewSummary(review: ReviewRow, items: ReviewRow[], execution: 
     "Aplicação": applicationName || "—",
     "Responsável": review.owner_email || review.responsavel || "—",
     "Status": review.status === "em_andamento" ? "Em andamento" : review.status === "concluida" ? "Concluída" : "Cancelada",
-    "Criada por": review.criada_por || "—",
+    "Criado por": "IAM",
     "Encerrada por": review.concluida_por || "—",
     "Data de início": formatDate(review.data_inicio),
     "Prazo": formatDate(review.data_fim),

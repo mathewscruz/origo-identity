@@ -1,7 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { requireRole, serviceClient } from "../_shared/auth.ts";
-import { buildDecisionRows, buildExecutionRows, reviewSummary, safeFilename } from "../_shared/reviewExport.ts";
+import { buildDecisionRows, buildExecutionRows, reviewNotes, reviewSummary, safeFilename } from "../_shared/reviewExport.ts";
 import { generateExcel, generatePdf } from "./generators.ts";
 
 const BodySchema = z.object({ revisao_id: z.string().uuid(), formato: z.enum(["pdf", "xlsx"]) });
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
 
     const items = await fetchAll(async (from, to, withCount) => {
       const result = await sb.from("revisao_itens").select(
-        "id,colaborador_id,terceiro_id,colaborador_nome,tipo,cargo_nome,area_nome,recurso_nome,perfil_nome,origem,decisao,justificativa,decidido_por,decidido_em,executado_em",
+        "id,colaborador_id,terceiro_id,colaborador_nome,tipo,cargo_nome,area_nome,recurso_nome,perfil_nome,origem,decisao,decidido_por,decidido_em,executado_em",
         withCount ? { count: "exact" } : undefined,
       ).eq("revisao_id", revisao_id).order("colaborador_nome").order("id").range(from, to);
       return result as PageResult;
@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
       summary: reviewSummary(review, items, execution, auth.email, generatedAt, applicationName),
       decisions: buildDecisionRows(items, review.tipo === "terceiros"),
       execution: buildExecutionRows(execution),
+      notes: reviewNotes(applicationName),
     };
     const bytes = formato === "pdf" ? await generatePdf(report) : await generateExcel(report);
     const filename = safeFilename(review.nome, formato, generatedAt);
