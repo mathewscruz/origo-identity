@@ -26,6 +26,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { sendNotificationEmail } from "@/lib/sendNotificationEmail";
 import { actionLabel, QUEUE_STATUS_META, statusLabel } from "@/lib/queueLabels";
 import { humanize } from "@/lib/labels";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -60,8 +64,10 @@ export default function RevisaoDetalhePage() {
   const qc = useQueryClient();
   const canEdit = useCanEdit();
   const { profile } = useAuth();
-  const [search, setSearch] = useState("");
-  const [filtro, setFiltro] = useState("todos");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", decisao: "todos" });
+  const search = filterValues.q;
+  const filtro = filterValues.decisao;
+  const setFiltro = (value: string) => setFilter("decisao", value);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"concluir" | "cancelar" | null>(null);
@@ -74,9 +80,7 @@ export default function RevisaoDetalhePage() {
     if (filtro === "pendentes" && it.decisao) return false;
     if (filtro === "manter" && it.decisao !== "manter") return false;
     if (filtro === "revogar" && it.decisao !== "revogar") return false;
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return [it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome].some((v) => (v || "").toLowerCase().includes(s));
+    return matchesSearch(search, it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome);
   }).sort((a, b) => (a.colaborador_nome || "").localeCompare(b.colaborador_nome || "")), [itens, filtro, search]);
   useEffect(() => { setVisibleCount(100); }, [search, filtro]);
 
@@ -187,26 +191,24 @@ export default function RevisaoDetalhePage() {
         </CardContent></Card>
       )}
 
+      <FilterBar
+        search={<SearchInput placeholder="Pessoa, perfil, cargo ou área…" value={search} onValueChange={(value) => setFilter("q", value)} />}
+        filters={<Select value={filtro} onValueChange={(value) => setFilter("decisao", value)}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas ({all.length})</SelectItem><SelectItem value="pendentes">Sem decisão ({pendentes})</SelectItem><SelectItem value="manter">Mantidos ({mantidos})</SelectItem><SelectItem value="revogar">{REVOGAR} ({revogados})</SelectItem></SelectContent></Select>}
+        activeFilters={[...(search ? [{ key: "q", label: `Busca: ${search}`, onRemove: () => setFilter("q", "") }] : []), ...(filtro !== "todos" ? [{ key: "decisao", label: { pendentes: "Sem decisão", manter: "Mantidos", revogar: REVOGAR }[filtro] ?? filtro, onRemove: () => setFilter("decisao", "todos") }] : [])]}
+        onClear={clearFilters} resultCount={lista.length} resultLabel="item(ns)"
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative max-w-sm flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Pessoa, perfil, cargo ou área…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
-        </div>
-        <Select value={filtro} onValueChange={setFiltro}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="pendentes">Sem decisão</SelectItem><SelectItem value="manter">Manter</SelectItem><SelectItem value="revogar">{REVOGAR}</SelectItem></SelectContent>
-        </Select>
         {canEdit && isAtiva && (
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {selected.size > 0 && <span className="text-xs text-muted-foreground">{selected.size} selecionado(s)</span>}
-            <Button variant="outline" size="sm" className="text-success border-success/30 hover:bg-success/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "manter")}><Check className="mr-1 h-3 w-3" />Manter {selected.size ? `(${selected.size})` : "todos visíveis"}</Button>
-            <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "revogar")}><X className="mr-1 h-3 w-3" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos visíveis"}</Button>
+            <Button variant="outline" size="sm" className="text-success border-success/30 hover:bg-success/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "manter")}><Check className="mr-1 h-3 w-3" />Manter {selected.size ? `(${selected.size})` : "todos filtrados"}</Button>
+            <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10" disabled={busy !== null || (selected.size === 0 && lista.length === 0)} onClick={() => decidir(selected.size ? [...selected] : lista.map((it) => it.id), "revogar")}><X className="mr-1 h-3 w-3" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos filtrados"}</Button>
           </div>
         )}
       </div>
 
       <Card><CardContent className="p-0">
-        {lista.length === 0 ? <div className="py-10"><EmptyState message="Nenhum item com esses filtros." /></div> : (
+        {lista.length === 0 ? <div className="py-10"><EmptyState message="Nenhum item com esses filtros." action={<Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>} /></div> : (
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
             {canEdit && isAtiva && <th className="w-8 p-3"><Checkbox checked={selected.size === lista.length && lista.length > 0} onCheckedChange={toggleAll} /></th>}
             <th className="p-3 font-medium">Pessoa</th><th className="p-3 font-medium">Acesso</th><th className="p-3 font-medium hidden md:table-cell">Origem</th>

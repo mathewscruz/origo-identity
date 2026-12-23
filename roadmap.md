@@ -76,3 +76,12 @@
 - [x] Retirar justificativas dos arquivos e fixar criação pelo IAM
 - [x] Criar resumo executivo no PDF e Excel, com nota de SSO somente no CMS
 - [x] Validar visualmente os arquivos reais do CMS e GLPI e publicar a função
+
+## Filtros de busca do IAM (plano aprovado 23/12)
+- [x] F1 Base compartilhada: busca sem acentos, seletor pesquisável, filtros ativos e URL
+- [x] F2 Aprovações/Fila: criticidade antes da paginação, totais e filtros na URL
+- [x] F3 Auditoria: opções completas, período/ação e CSV integral com os mesmos filtros
+- [x] F4 Colaboradores, Terceiros e Contas de serviço
+- [x] F5 Aplicações, Licenças, Revisões e revisão externa
+- [x] F6 Alertas, JML, Perfis, Exceções, Privilegiados e Usuários do painel
+- [x] F7 Validação funcional, visual e responsiva

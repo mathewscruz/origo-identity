@@ -1,10 +1,8 @@
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +15,7 @@ import {
   AlertDialogFooter as ADFooter, AlertDialogHeader as ADHeader, AlertDialogTitle as ADTitle,
 } from "@/components/ui/alert-dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Check, X, Search, RefreshCw, AlertTriangle, ChevronLeft, ChevronRight, Sparkles, Bot } from "lucide-react";
+import { Check, X, RefreshCw, AlertTriangle, ChevronLeft, ChevronRight, Sparkles, Bot } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -26,7 +24,11 @@ import EmptyState from "@/components/EmptyState";
 import { authedFetch } from "@/lib/authedFetch";
 import { useResourceNameResolver } from "@/lib/resourceNames";
 import { QUEUE_ACTION_LABELS } from "@/lib/queueLabels";
-import { actionLabels, actionColor, isCritical, rowTone, contextBadges, DivergenceCell } from "./aprovacaoHelpers";
+import { actionLabels, actionColor, rowTone, contextBadges, DivergenceCell } from "./aprovacaoHelpers";
+import SearchInput from "@/components/filters/SearchInput";
+import FilterBar from "@/components/filters/FilterBar";
+import useFilterParams from "@/hooks/useFilterParams";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 
 interface IamQueueItem {
   id: string;
@@ -45,6 +47,7 @@ interface IamQueueItem {
 
 
 const PAGE_SIZE = 50;
+const originLabel = (value: string) => ({ manual: "Manual", manual_individual: "Acesso individual", entra_sync: "Sincronização Entra", sistema: "Sistema" }[value] ?? value.replace(/[_-]+/g, " "));
 
 /**
  * Aba "Aguardando aprovação" da Fila de Provisionamento: decide (aprova/recusa) os itens
@@ -55,10 +58,11 @@ export default function AprovacaoTab() {
   const qc = useQueryClient();
   const isAdmin = role === "admin" || role === "platform_admin";
 
-  const [searchParams] = useSearchParams();
-  const [busca, setBusca] = useState(searchParams.get("q") || "");
-  const [actionFilter, setActionFilter] = useState(searchParams.get("action") || "todos");
-  const [originFilter, setOriginFilter] = useState("todos");
+  const { values, setFilter, clearFilters } = useFilterParams({ q: "", action: "todos", origem: "todos", criticas: "0" });
+  const busca = values.q;
+  const actionFilter = values.action;
+  const originFilter = values.origem;
+  const onlyCritical = values.criticas === "1";
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailItem, setDetailItem] = useState<IamQueueItem | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -67,10 +71,9 @@ export default function AprovacaoTab() {
   
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const [onlyCritical, setOnlyCritical] = useState(false);
 
   // Reset page when filters/tab change
-  useEffect(() => { setPage(0); setSelected(new Set()); }, [actionFilter, originFilter]);
+  useEffect(() => { setPage(0); setSelected(new Set()); }, [actionFilter, originFilter, onlyCritical]);
 
   // ─── Approval mode toggle ───
   const { data: approvalMode, refetch: refetchMode } = useQuery({
@@ -107,33 +110,23 @@ export default function AprovacaoTab() {
   });
 
   // Debounce a busca para não bater no banco a cada tecla
-  const [buscaDebounced, setBuscaDebounced] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setBuscaDebounced(busca.trim()), 300);
-    return () => clearTimeout(t);
-  }, [busca]);
+  const buscaDebounced = useDebouncedValue(busca.trim());
   useEffect(() => { setPage(0); }, [buscaDebounced]);
 
   // ─── Paginated queue ───
-  const queryKey = ["iam-approval-queue", page, actionFilter, originFilter, buscaDebounced];
+  const queryKey = ["iam-approval-queue", page, actionFilter, originFilter, buscaDebounced, onlyCritical];
   const { data: pageData, isLoading, refetch } = useQuery({
     queryKey,
     queryFn: async () => {
-      let q: any = (supabase as any)
-        .from("iam_queue")
-        .select("*", { count: "exact" })
-        .order("created_at", { ascending: false })
-        .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
-      q = q.eq("status", "waiting_approval");
-      if (actionFilter !== "todos") q = q.eq("action_type", actionFilter);
-      if (originFilter !== "todos") q = q.eq("requested_by", originFilter);
-      if (buscaDebounced) {
-        const safe = buscaDebounced.replace(/[%,()]/g, " ");
-        q = q.or(`target_identity.ilike.%${safe}%,payload_json->>displayName.ilike.%${safe}%,payload_json->>mail.ilike.%${safe}%`);
-      }
-      const { data, error, count } = await q;
+      const { data, error } = await (supabase as any).rpc("iam_queue_search_page", {
+        p_page: page + 1, p_page_size: PAGE_SIZE, p_status: ["waiting_approval"],
+        p_action_type: actionFilter !== "todos" ? actionFilter : null,
+        p_requested_by: originFilter !== "todos" ? originFilter : null,
+        p_search: buscaDebounced || null, p_processed_from: null,
+        p_only_critical: onlyCritical, p_colaborador_id: null, p_terceiro_id: null,
+      });
       if (error) throw error;
-      return { items: (data || []) as IamQueueItem[], total: count || 0 };
+      return { items: (data?.rows ?? []) as IamQueueItem[], total: Number(data?.total ?? 0) };
     },
     // Realtime cobre atualizações; sem polling aqui.
     placeholderData: (prev) => prev,
@@ -157,8 +150,8 @@ export default function AprovacaoTab() {
     },
   });
 
-  // Sem filtro client-side extra — a busca já é server-side.
-  const filtered = onlyCritical ? items.filter(isCritical) : items;
+  // Busca e criticidade já são aplicadas no banco, antes da paginação.
+  const filtered = items;
 
   // Realtime: useRealtimeSync (AppLayout) invalida as chaves "iam-*" quando iam_queue muda.
 
@@ -442,37 +435,23 @@ export default function AprovacaoTab() {
       <div className="space-y-4">
           {/* Filters */}
           <Card>
-            <CardContent className="pt-4 flex flex-wrap gap-2 items-center">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por nome, email ou identidade…" value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-8 h-9" />
-              </div>
-              <Select value={actionFilter} onValueChange={setActionFilter}>
-                <SelectTrigger className="w-[200px] h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todas as ações</SelectItem>
-                  {(filterOptions?.actions || []).map((a: string) => <SelectItem key={a} value={a}>{actionLabels[a] || a}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Select value={originFilter} onValueChange={setOriginFilter}>
-                <SelectTrigger className="w-[200px] h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todas as origens</SelectItem>
-                  {(filterOptions?.origins || []).map((o: string) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Button
-                variant={onlyCritical ? "default" : "outline"}
-                size="sm"
-                onClick={() => setOnlyCritical((v) => !v)}
-                className="h-9"
-                title="Filtrar por ações destrutivas, divergências de status e contas órfãs"
-              >
-                <AlertTriangle className="h-4 w-4 mr-1" /> Só ações críticas
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => refetch()} className="h-9">
-                <RefreshCw className="h-4 w-4" />
-              </Button>
+            <CardContent className="pt-4">
+              <FilterBar
+                search={<SearchInput value={busca} onValueChange={(value) => setFilter("q", value)} placeholder="Nome, e-mail ou identidade…" inputClassName="h-9" />}
+                filters={<>
+                  <Select value={actionFilter} onValueChange={(value) => setFilter("action", value)}><SelectTrigger className="w-[200px] h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as ações</SelectItem>{(filterOptions?.actions || []).map((a: string) => <SelectItem key={a} value={a}>{actionLabels[a] || a}</SelectItem>)}</SelectContent></Select>
+                  <Select value={originFilter} onValueChange={(value) => setFilter("origem", value)}><SelectTrigger className="w-[200px] h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as origens</SelectItem>{(filterOptions?.origins || []).map((o: string) => <SelectItem key={o} value={o}>{originLabel(o)}</SelectItem>)}</SelectContent></Select>
+                  <Button variant={onlyCritical ? "default" : "outline"} size="sm" onClick={() => setFilter("criticas", onlyCritical ? "0" : "1")} className="h-9" title="Filtrar ações destrutivas, divergências de status e contas órfãs"><AlertTriangle className="h-4 w-4 mr-1" />Só ações críticas</Button>
+                  <Button variant="outline" size="sm" onClick={() => refetch()} className="h-9" aria-label="Atualizar lista"><RefreshCw className="h-4 w-4" /></Button>
+                </>}
+                activeFilters={[
+                  ...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setFilter("q", "") }] : []),
+                  ...(actionFilter !== "todos" ? [{ key: "action", label: actionLabels[actionFilter] || actionFilter, onRemove: () => setFilter("action", "todos") }] : []),
+                  ...(originFilter !== "todos" ? [{ key: "origem", label: `Origem: ${originLabel(originFilter)}`, onRemove: () => setFilter("origem", "todos") }] : []),
+                  ...(onlyCritical ? [{ key: "criticas", label: "Só ações críticas", onRemove: () => setFilter("criticas", "0") }] : []),
+                ]}
+                onClear={clearFilters} resultCount={total} resultLabel="ação(ões)"
+              />
             </CardContent>
           </Card>
 

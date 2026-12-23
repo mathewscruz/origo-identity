@@ -28,6 +28,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCanEdit } from "@/hooks/useRole";
 import { useParametro } from "@/hooks/useOrigoData";
 import { revalidacaoVencida, semDono, diasDesdeRevalidacao } from "@/lib/contasServico";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import SearchableSelect from "@/components/filters/SearchableSelect";
+import useFilterParams from "@/hooks/useFilterParams";
 
 type Conta = {
   id: string; nome: string; email: string | null; sam_account_name: string | null; finalidade: string | null; sistemas: string | null;
@@ -50,13 +55,14 @@ export default function ContasServicoPage() {
   const { profile } = useAuth();
   const canEdit = useCanEdit();
   const dias = Number(useParametro("conta_servico_revalidacao_dias", "90")) || 90;
-  const [busca, setBusca] = useState("");
+  const { values: filterValues, setFilter } = useFilterParams({ q: "", filtro: "todas", dono: "todos", criticidade: "todos" });
+  const busca = filterValues.q;
   const buscaDeferida = useDeferredValue(busca);
   const [urlParams, setUrlParams] = useSearchParams();
-  const FILTROS = ["todas", "ativas", "inativas", "sem_dono", "vencidas"] as const;
+  const FILTROS = ["todas", "ativas", "inativas", "sem_dono", "vencidas", "divergentes"] as const;
   type Filtro = (typeof FILTROS)[number];
-  const filtro: Filtro = (FILTROS as readonly string[]).includes(urlParams.get("filtro") ?? "") ? (urlParams.get("filtro") as Filtro) : "todas";
-  const setFiltro = (f: Filtro) => setUrlParams((prev) => { const n = new URLSearchParams(prev); if (f === "todas") n.delete("filtro"); else n.set("filtro", f); return n; }, { replace: true });
+  const filtro: Filtro = (FILTROS as readonly string[]).includes(filterValues.filtro) ? (filterValues.filtro as Filtro) : "todas";
+  const setFiltro = (f: Filtro) => setFilter("filtro", f);
   const [form, setForm] = useState<typeof vazio | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,11 +92,14 @@ export default function ContasServicoPage() {
 
   const list = contas ?? [];
   const filtered = list.filter((c) => {
-    if (buscaDeferida && !`${c.nome} ${c.email ?? ""} ${c.sam_account_name ?? ""}`.toLowerCase().includes(buscaDeferida.toLowerCase())) return false;
-    if (filtro === "ativas") return c.ativo;
-    if (filtro === "inativas") return !c.ativo;
-    if (filtro === "sem_dono") return semDono(c);
-    if (filtro === "vencidas") return revalidacaoVencida(c, dias);
+    if (!matchesSearch(buscaDeferida, c.nome, c.email, c.sam_account_name, c.finalidade, c.sistemas)) return false;
+    if (filterValues.dono !== "todos" && c.dono_colaborador_id !== filterValues.dono) return false;
+    if (filterValues.criticidade !== "todos" && c.criticidade !== filterValues.criticidade) return false;
+    if (filtro === "ativas" && !c.ativo) return false;
+    if (filtro === "inativas" && c.ativo) return false;
+    if (filtro === "sem_dono" && !semDono(c)) return false;
+    if (filtro === "vencidas" && !revalidacaoVencida(c, dias)) return false;
+    if (filtro === "divergentes" && !(c.entra_ativo !== null && c.entra_ativo !== c.ativo)) return false;
     return true;
   });
   const aberto = id ? list.find((c) => c.id === id) : null;
@@ -158,23 +167,26 @@ export default function ContasServicoPage() {
         { label: "Ativas", value: list.filter((c) => c.ativo).length, tone: "primary", active: filtro === "ativas", onClick: () => setFiltro(filtro === "ativas" ? "todas" : "ativas") },
         { label: "Sem dono", value: list.filter(semDono).length, tone: "danger", active: filtro === "sem_dono", onClick: () => setFiltro(filtro === "sem_dono" ? "todas" : "sem_dono") },
         { label: "Revalidação vencida", value: list.filter((c) => revalidacaoVencida(c, dias)).length, tone: "warning", active: filtro === "vencidas", onClick: () => setFiltro(filtro === "vencidas" ? "todas" : "vencidas") },
-        { label: "Divergentes no Entra", value: list.filter((c) => c.entra_ativo !== null && c.entra_ativo !== c.ativo).length },
+        { label: "Divergentes no Entra", value: list.filter((c) => c.entra_ativo !== null && c.entra_ativo !== c.ativo).length, tone: "warning", active: filtro === "divergentes", onClick: () => setFiltro(filtro === "divergentes" ? "todas" : "divergentes") },
       ]} />
 
-      <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-[200px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar contas..." className="pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </div>
-        {cols.menu}
-        <Select value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
-          <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todas">Todas</SelectItem><SelectItem value="ativas">Ativas</SelectItem><SelectItem value="inativas">Desativadas</SelectItem>
-            <SelectItem value="sem_dono">Sem dono</SelectItem><SelectItem value="vencidas">Revalidação vencida</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome, e-mail, login ou finalidade…" value={busca} onValueChange={(value) => setFilter("q", value)} />}
+        filters={<>
+          <Select value={filtro} onValueChange={(value) => setFiltro(value as Filtro)}><SelectTrigger className="w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas</SelectItem><SelectItem value="ativas">Ativas</SelectItem><SelectItem value="inativas">Desativadas</SelectItem><SelectItem value="sem_dono">Sem dono</SelectItem><SelectItem value="vencidas">Revalidação vencida</SelectItem><SelectItem value="divergentes">Divergentes no Entra</SelectItem></SelectContent></Select>
+          <Select value={filterValues.criticidade} onValueChange={(value) => setFilter("criticidade", value)}><SelectTrigger className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Toda criticidade</SelectItem>{Object.entries(CRIT).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
+          {cols.menu}
+        </>}
+        advanced={<SearchableSelect value={filterValues.dono} onValueChange={(value) => setFilter("dono", value)} options={[{ value: "todos", label: "Todos os donos" }, ...(donos ?? []).map((d) => ({ value: d.id, label: d.nome, description: d.email }))]} placeholder="Todos os donos" searchPlaceholder="Buscar dono…" />}
+        activeFilters={[
+          ...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setFilter("q", "") }] : []),
+          ...(filtro !== "todas" ? [{ key: "filtro", label: { ativas: "Ativas", inativas: "Desativadas", sem_dono: "Sem dono", vencidas: "Revalidação vencida", divergentes: "Divergentes no Entra" }[filtro] ?? filtro, onRemove: () => setFiltro("todas") }] : []),
+          ...(filterValues.criticidade !== "todos" ? [{ key: "criticidade", label: `Criticidade: ${CRIT[filterValues.criticidade] ?? filterValues.criticidade}`, onRemove: () => setFilter("criticidade", "todos") }] : []),
+          ...(filterValues.dono !== "todos" ? [{ key: "dono", label: `Dono: ${donoNome(filterValues.dono) ?? filterValues.dono}`, onRemove: () => setFilter("dono", "todos") }] : []),
+        ]}
+        onClear={() => { setFilter("q", ""); setFilter("filtro", "todas"); setFilter("dono", "todos"); setFilter("criticidade", "todos"); }}
+        resultCount={filtered.length} resultLabel="conta(s)"
+      />
 
       {canEdit && selecionadas.size > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">

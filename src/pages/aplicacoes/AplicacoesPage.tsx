@@ -22,6 +22,10 @@ import PageHeader from "@/components/PageHeader";
 import MetricStrip from "@/components/MetricStrip";
 import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import { MODOS_ACESSO, situacaoSistema } from "@/lib/appConnect";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -57,12 +61,16 @@ export default function AplicacoesPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const [busca, setBusca] = useState("");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", modo: "todos", situacao: "todas", responsaveis: "todos" });
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState("todas");
-  const [modo, setModo] = useState("todos");
+  const filtro = filterValues.situacao;
+  const setFiltro = (value: string) => setFilter("situacao", value);
+  const modo = filterValues.modo;
+  const setModo = (value: string) => setFilter("modo", value);
 
   const { data: colabs } = useQuery({
     queryKey: ["aplicacoes_responsaveis", (apps ?? []).map((a: Row) => a.revisor_colaborador_id).join(",")],
@@ -78,7 +86,8 @@ export default function AplicacoesPage() {
   const allApps = (apps ?? []) as Row[];
   const list = allApps.filter((a) => {
     if (modo !== "todos" && a.modo_acesso !== modo) return false;
-    if (busca && !a.nome.toLowerCase().includes(busca.toLowerCase())) return false;
+    if (filterValues.responsaveis === "ausentes" && (!a.owner_colaborador_id || !a.revisor_colaborador_id)) return false;
+    if (!matchesSearch(busca, a.nome, a.url, colabs?.[a.owner_colaborador_id], colabs?.[a.revisor_colaborador_id])) return false;
     const s = situacaoSistema(a);
     if (filtro === "incompletos" && (s === "conectado" || s === "demo" || s === "aguardando")) return false;
     if (filtro === "falhou" && s !== "falhou") return false;
@@ -125,29 +134,21 @@ export default function AplicacoesPage() {
         { label: "Incompletos", n: rascunhos, f: "incompletos", tone: "warning" as const },
       ].map((k) => ({ label: k.label, value: k.n, tone: k.tone, active: filtro === k.f, onClick: () => { setFiltro(filtro === k.f ? "todas" : k.f); setPage(1); } }))} />
 
-      <div className="flex flex-wrap gap-2">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar sistemas..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-        </div>
-        <Select value={modo} onValueChange={(v) => { setModo(v); setPage(1); }}>
-          <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os tipos</SelectItem>
-            {Object.entries(MODO_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filtro} onValueChange={(v) => { setFiltro(v); setPage(1); }}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todas">Todas as situações</SelectItem>
-            <SelectItem value="conectado">Conectados</SelectItem>
-            <SelectItem value="demo">Conectados (demo)</SelectItem>
-            <SelectItem value="falhou">Com falha</SelectItem>
-            <SelectItem value="incompletos">Incompletos</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Sistema, endereço, dono ou revisor…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<>
+          <Select value={modo} onValueChange={(value) => { setModo(value); setPage(1); }}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem>{Object.entries(MODO_LABEL).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
+          <Select value={filtro} onValueChange={(value) => { setFiltro(value); setPage(1); }}><SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas as situações</SelectItem><SelectItem value="conectado">Conectados</SelectItem><SelectItem value="demo">Conectados (demo)</SelectItem><SelectItem value="falhou">Com falha</SelectItem><SelectItem value="incompletos">Incompletos</SelectItem></SelectContent></Select>
+        </>}
+        advanced={<Select value={filterValues.responsaveis} onValueChange={(value) => setFilter("responsaveis", value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Com ou sem responsáveis</SelectItem><SelectItem value="ausentes">Dono ou revisor ausente</SelectItem></SelectContent></Select>}
+        activeFilters={[
+          ...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []),
+          ...(modo !== "todos" ? [{ key: "modo", label: `Tipo: ${MODO_LABEL[modo] ?? modo}`, onRemove: () => setModo("todos") }] : []),
+          ...(filtro !== "todas" ? [{ key: "situacao", label: `Situação: ${filtro === "incompletos" ? "Incompletos" : SITUACAO[filtro]?.label ?? filtro}`, onRemove: () => setFiltro("todas") }] : []),
+          ...(filterValues.responsaveis !== "todos" ? [{ key: "responsaveis", label: "Responsáveis ausentes", onRemove: () => setFilter("responsaveis", "todos") }] : []),
+        ]}
+        onClear={clearFilters} resultCount={list.length} resultLabel="aplicação(ões)"
+      />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-44 w-full rounded-xl" />)}</div>

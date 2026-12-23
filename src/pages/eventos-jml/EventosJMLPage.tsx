@@ -15,6 +15,10 @@ import TablePagination from "@/components/TablePagination";
 import { useEventosJMLPage, useEventosJMLSummary } from "@/hooks/useOrigoData";
 import { JML_ORIGEM_LABELS, JML_TIPO_META } from "@/lib/queueLabels";
 import { humanize } from "@/lib/labels";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -34,10 +38,15 @@ function summary(ev: Row): string {
 
 export default function EventosJMLPage() {
   const { data: eventos, isLoading: summaryLoading, error: summaryError, refetch: retrySummary } = useEventosJMLSummary();
-  const [busca, setBusca] = useState("");
-  const [tipoFilter, setTipoFilter] = useState("todos");
-  const [origemFilter, setOrigemFilter] = useState("todos");
-  const [periodo, setPeriodo] = useState("30");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", tipo: "todos", origem: "todos", periodo: "30" });
+  const busca = filterValues.q;
+  const buscaDebounced = useDebouncedValue(busca.trim());
+  const tipoFilter = filterValues.tipo;
+  const setTipoFilter = (value: string) => setFilter("tipo", value);
+  const origemFilter = filterValues.origem;
+  const setOrigemFilter = (value: string) => setFilter("origem", value);
+  const periodo = filterValues.periodo;
+  const setPeriodo = (value: string) => setFilter("periodo", value);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -45,7 +54,7 @@ export default function EventosJMLPage() {
   const origens = useMemo(() => Array.from(new Set(list.map((e) => e.origem).filter(Boolean))).sort() as string[], [list]);
   const since = useMemo(() => periodo === "todos" ? 0 : Date.now() - Number(periodo) * 86400000, [periodo]);
 
-  const { data: pageData, isLoading, error, refetch } = useEventosJMLPage({ page, pageSize, search: busca, tipo: tipoFilter, origem: origemFilter, since: since ? new Date(since).toISOString() : undefined });
+  const { data: pageData, isLoading, error, refetch } = useEventosJMLPage({ page, pageSize, search: buscaDebounced, tipo: tipoFilter, origem: origemFilter, since: since ? new Date(since).toISOString() : undefined });
   const paginatedItems = pageData?.rows ?? [];
   const total = pageData?.total ?? 0;
 
@@ -80,27 +89,15 @@ export default function EventosJMLPage() {
       </div>
 
       </QueryState>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar por pessoa…" className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-        </div>
-        <Select value={tipoFilter} onValueChange={(v) => { setTipoFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os tipos</SelectItem>
-            {Object.entries(JML_TIPO_META).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={origemFilter} onValueChange={(v) => { setOrigemFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todas as origens</SelectItem>
-            {origens.map((o) => <SelectItem key={o} value={o}>{JML_ORIGEM_LABELS[o] || o}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <span className="ml-auto text-xs text-muted-foreground">{isLoading ? "Carregando…" : error ? "Contagem indisponível" : `${total} evento(s)`}</span>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Buscar por pessoa…" value={busca} onValueChange={(value) => { setFilter("q", value); setPage(1); }} />}
+        filters={<>
+          <Select value={tipoFilter} onValueChange={(value) => { setTipoFilter(value); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem>{Object.entries(JML_TIPO_META).map(([key, meta]) => <SelectItem key={key} value={key}>{meta.label}</SelectItem>)}</SelectContent></Select>
+          <Select value={origemFilter} onValueChange={(value) => { setOrigemFilter(value); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as origens</SelectItem>{origens.map((origem) => <SelectItem key={origem} value={origem}>{JML_ORIGEM_LABELS[origem] || origem}</SelectItem>)}</SelectContent></Select>
+        </>}
+        activeFilters={[...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setFilter("q", "") }] : []), ...(tipoFilter !== "todos" ? [{ key: "tipo", label: JML_TIPO_META[tipoFilter]?.label ?? tipoFilter, onRemove: () => setTipoFilter("todos") }] : []), ...(origemFilter !== "todos" ? [{ key: "origem", label: JML_ORIGEM_LABELS[origemFilter] || origemFilter, onRemove: () => setOrigemFilter("todos") }] : []), ...(periodo !== "30" ? [{ key: "periodo", label: periodo === "todos" ? "Todo o período" : `Últimos ${periodo} dias`, onRemove: () => setPeriodo("30") }] : [])]}
+        onClear={clearFilters} resultCount={total} resultLabel="evento(s)"
+      />
 
       <QueryState loading={isLoading} error={error} retry={refetch}>
       <Card>

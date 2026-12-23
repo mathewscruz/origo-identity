@@ -20,6 +20,10 @@ import StatCard from "@/components/StatCard";
 import { SEVERIDADE_META, alertaTipoIcon, alertaTipoLabel, tempoRelativo } from "@/lib/alertLabels";
 import { useCanEdit } from "@/hooks/useRole";
 import { cn } from "@/lib/utils";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Alerta = any;
@@ -28,10 +32,15 @@ export default function AlertasPage() {
   const { data: alertas, isLoading, error, refetch } = useAlertas();
   const qc = useQueryClient();
   const canEdit = useCanEdit();
-  const [tab, setTab] = useState<"nao_lidos" | "todos">("nao_lidos");
-  const [sev, setSev] = useState("todas");
-  const [tipo, setTipo] = useState("todos");
-  const [busca, setBusca] = useState("");
+  const { values: filterValues, setFilter, setFilters } = useFilterParams({ aba: "nao_lidos", severidade: "todas", tipo: "todos", q: "" });
+  const tab = filterValues.aba as "nao_lidos" | "todos";
+  const setTab = (value: "nao_lidos" | "todos") => setFilter("aba", value);
+  const sev = filterValues.severidade;
+  const setSev = (value: string) => setFilter("severidade", value);
+  const tipo = filterValues.tipo;
+  const setTipo = (value: string) => setFilter("tipo", value);
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -43,8 +52,7 @@ export default function AlertasPage() {
 
   const filtered = useMemo(() => {
     const base = tab === "nao_lidos" ? naoLidos : list;
-    const q = busca.trim().toLowerCase();
-    return base.filter((a) => (sev === "todas" || a.severidade === sev) && (tipo === "todos" || a.tipo === tipo) && (!q || `${a.titulo} ${a.mensagem ?? ""}`.toLowerCase().includes(q)));
+    return base.filter((a) => (sev === "todas" || a.severidade === sev) && (tipo === "todos" || a.tipo === tipo) && matchesSearch(busca, a.titulo, a.mensagem));
   }, [tab, naoLidos, list, sev, tipo, busca]);
   const { paginatedItems, safePage } = usePagination(filtered, page, pageSize);
 
@@ -73,14 +81,13 @@ export default function AlertasPage() {
         <StatCard label="Últimos 7 dias" value={list.filter((a) => new Date(a.data).getTime() > Date.now() - 7 * 86400000).length} icon={Bell} hint="gerados no período" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs value={tab} onValueChange={(v) => { setTab(v as "nao_lidos" | "todos"); setPage(1); }}>
-          <TabsList><TabsTrigger value="nao_lidos">Não lidos ({naoLidos.length})</TabsTrigger><TabsTrigger value="todos">Todos ({list.length})</TabsTrigger></TabsList>
-        </Tabs>
-        <div className="relative min-w-[200px] flex-1 md:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder="Buscar título ou mensagem…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} className="pl-9" /></div>
-        <Select value={sev} onValueChange={(v) => { setSev(v); setPage(1); }}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Toda severidade</SelectItem><SelectItem value="critico">Crítico</SelectItem><SelectItem value="aviso">Aviso</SelectItem><SelectItem value="info">Info</SelectItem></SelectContent></Select>
-        <Select value={tipo} onValueChange={(v) => { setTipo(v); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem>{tipos.map((t) => <SelectItem key={t} value={t}>{alertaTipoLabel(t)}</SelectItem>)}</SelectContent></Select>
-      </div>
+      <Tabs value={tab} onValueChange={(value) => { setTab(value as "nao_lidos" | "todos"); setPage(1); }}><TabsList><TabsTrigger value="nao_lidos">Não lidos ({naoLidos.length})</TabsTrigger><TabsTrigger value="todos">Todos ({list.length})</TabsTrigger></TabsList></Tabs>
+      <FilterBar
+        search={<SearchInput placeholder="Título ou mensagem…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<><Select value={sev} onValueChange={(value) => { setSev(value); setPage(1); }}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Toda severidade</SelectItem><SelectItem value="critico">Crítico</SelectItem><SelectItem value="aviso">Aviso</SelectItem><SelectItem value="info">Info</SelectItem></SelectContent></Select><Select value={tipo} onValueChange={(value) => { setTipo(value); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem>{tipos.map((name) => <SelectItem key={name} value={name}>{alertaTipoLabel(name)}</SelectItem>)}</SelectContent></Select></>}
+        activeFilters={[...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []), ...(sev !== "todas" ? [{ key: "sev", label: `Severidade: ${SEVERIDADE_META[sev]?.label ?? sev}`, onRemove: () => setSev("todas") }] : []), ...(tipo !== "todos" ? [{ key: "tipo", label: alertaTipoLabel(tipo), onRemove: () => setTipo("todos") }] : [])]}
+        onClear={() => setFilters({ q: "", severidade: "todas", tipo: "todos" })} resultCount={filtered.length} resultLabel="alerta(s)"
+      />
 
       <Card><CardContent className="p-0">
         {isLoading ? (

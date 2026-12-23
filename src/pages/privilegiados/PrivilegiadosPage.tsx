@@ -21,6 +21,10 @@ import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
 import MetricStrip from "@/components/MetricStrip";
 import DetailPanel from "@/components/DetailPanel";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 const PAGE_SIZE = 15;
 
@@ -46,9 +50,12 @@ function freshnessColor(iso?: string | null) {
 
 export default function PrivilegiadosPage() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [onlyPrivileged, setOnlyPrivileged] = useState(() => new URLSearchParams(window.location.search).get("privilegiadas") === "1");
-  const [typeFilter, setTypeFilter] = useState<string>("todos");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", privilegiadas: "0", tipo: "todos" });
+  const search = filterValues.q;
+  const onlyPrivileged = filterValues.privilegiadas === "1";
+  const setOnlyPrivileged = (value: boolean) => setFilter("privilegiadas", value ? "1" : "0");
+  const typeFilter = filterValues.tipo;
+  const setTypeFilter = (value: string) => setFilter("tipo", value);
   const [selectedRole, setSelectedRole] = useState<any>(null);
   const [page, setPage] = useState(1);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -156,11 +163,7 @@ export default function PrivilegiadosPage() {
       const t = typeCountMap.get(r.id);
       if (!t || !t.get(typeFilter)) return false;
     }
-    if (search) {
-      const s = search.toLowerCase();
-      return r.nome?.toLowerCase().includes(s) || r.descricao?.toLowerCase().includes(s);
-    }
-    return true;
+    return matchesSearch(search, r.nome, r.descricao);
   });
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
@@ -195,25 +198,12 @@ export default function PrivilegiadosPage() {
         { label: "Ativos PIM", value: activePimCount, tone: activePimCount ? "warning" : "default" },
       ]} />
 
-      <div className="flex items-center gap-4 flex-wrap">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar por nome ou descrição..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
-        </div>
-        <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todas as atribuições</SelectItem>
-            <SelectItem value="permanente">Permanentes</SelectItem>
-            <SelectItem value="elegivel">Elegíveis PIM</SelectItem>
-            <SelectItem value="ativo_pim">Ativos PIM</SelectItem>
-          </SelectContent>
-        </Select>
-        <div className="flex items-center gap-2">
-          <Switch id="priv-filter" checked={onlyPrivileged} onCheckedChange={(v) => { setOnlyPrivileged(v); setPage(1); }} />
-          <Label htmlFor="priv-filter" className="text-sm">Apenas privilegiadas</Label>
-        </div>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome ou descrição…" value={search} onValueChange={(value) => { setFilter("q", value); setPage(1); }} />}
+        filters={<><Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}><SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as atribuições</SelectItem><SelectItem value="permanente">Permanentes</SelectItem><SelectItem value="elegivel">Elegíveis PIM</SelectItem><SelectItem value="ativo_pim">Ativos PIM</SelectItem></SelectContent></Select><div className="flex items-center gap-2"><Switch id="priv-filter" checked={onlyPrivileged} onCheckedChange={(value) => { setOnlyPrivileged(value); setPage(1); }} /><Label htmlFor="priv-filter" className="text-sm">Apenas privilegiadas</Label></div></>}
+        activeFilters={[...(search ? [{ key: "q", label: `Busca: ${search}`, onRemove: () => setFilter("q", "") }] : []), ...(typeFilter !== "todos" ? [{ key: "tipo", label: { permanente: "Permanentes", elegivel: "Elegíveis PIM", ativo_pim: "Ativos PIM" }[typeFilter] ?? typeFilter, onRemove: () => setTypeFilter("todos") }] : []), ...(onlyPrivileged ? [{ key: "priv", label: "Apenas privilegiadas", onRemove: () => setOnlyPrivileged(false) }] : [])]}
+        onClear={clearFilters} resultCount={filtered.length} resultLabel="função(ões)"
+      />
 
       <div className="flex items-start gap-5">
       <Card className="min-w-0 flex-1">

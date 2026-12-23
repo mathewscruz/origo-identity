@@ -24,6 +24,10 @@ import { sendNotificationEmail } from "@/lib/sendNotificationEmail";
 import PageHeader from "@/components/PageHeader";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import MetricStrip from "@/components/MetricStrip";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 const statusColors: Record<string, string> = {
   pendente: "bg-warning/15 text-warning border-warning/30",
@@ -57,11 +61,15 @@ function markExpired(list: any[]): any[] {
 
 export default function ExcecoesPage() {
   const canEdit = useCanEdit();
-  const [tab, setTab] = useState<TabKey>(() => { const t = new URLSearchParams(window.location.search).get("aba"); return (t && t in tabFilter ? t : "pendentes") as TabKey; });
-  const [soVencendo, setSoVencendo] = useState(() => new URLSearchParams(window.location.search).get("pendencia") === "vencendo");
+  const { values: filterValues, setFilter, setFilters } = useFilterParams({ aba: "pendentes", pendencia: "", q: "" });
+  const tab = (filterValues.aba in tabFilter ? filterValues.aba : "pendentes") as TabKey;
+  const setTab = (value: TabKey) => setFilter("aba", value);
+  const soVencendo = filterValues.pendencia === "vencendo";
+  const setSoVencendo = (value: boolean) => setFilter("pendencia", value ? "vencendo" : "");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [search, setSearch] = useState("");
+  const search = filterValues.q;
+  const setSearch = (value: string) => setFilter("q", value);
   const { data: excecoes, isLoading } = useExcecoes();
   const { data: colaboradores } = useColaboradores();
   const { data: perfisAcesso } = usePerfisAcesso();
@@ -88,15 +96,7 @@ export default function ExcecoesPage() {
   const list = useMemo(() => markExpired((excecoes ?? []) as any[]), [excecoes]);
 
   const filteredBySearch = useMemo(() => {
-    if (!search.trim()) return list;
-    const s = search.toLowerCase();
-    return list.filter(
-      (e: any) =>
-        (e.colaborador_nome || "").toLowerCase().includes(s) ||
-        (e.solicitante || "").toLowerCase().includes(s) ||
-        (e.perfil_solicitado || "").toLowerCase().includes(s) ||
-        (e.perfis_acesso?.nome || "").toLowerCase().includes(s)
-    );
+    return list.filter((e: any) => matchesSearch(search, e.colaborador_nome, e.solicitante, e.perfil_solicitado, e.perfis_acesso?.nome));
   }, [list, search]);
 
   const filtered = filteredBySearch.filter(tabFilter[tab]).filter((e: any) => !soVencendo || excecaoVencendo(e));
@@ -237,17 +237,17 @@ export default function ExcecoesPage() {
 
 
 <MetricStrip items={[
-        { label: "Pendentes", value: counts.pendentes, tone: counts.pendentes ? "warning" : "default" },
-        { label: "Aprovadas", value: counts.aprovadas, tone: "primary" },
-        { label: "Rejeitadas", value: counts.rejeitadas },
-        { label: "Expiradas", value: counts.expiradas },
+        { label: "Pendentes", value: counts.pendentes, tone: counts.pendentes ? "warning" : "default", active: tab === "pendentes", onClick: () => setTab("pendentes") },
+        { label: "Aprovadas", value: counts.aprovadas, tone: "primary", active: tab === "aprovadas", onClick: () => setTab("aprovadas") },
+        { label: "Rejeitadas", value: counts.rejeitadas, active: tab === "rejeitadas", onClick: () => setTab("rejeitadas") },
+        { label: "Expiradas", value: counts.expiradas, active: tab === "expiradas", onClick: () => setTab("expiradas") },
       ]} />
 
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Buscar por colaborador, solicitante ou perfil..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Colaborador, solicitante ou perfil…" value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} />}
+        activeFilters={[...(search ? [{ key: "q", label: `Busca: ${search}`, onRemove: () => setSearch("") }] : []), ...(soVencendo ? [{ key: "vencendo", label: "Vencendo em 15 dias", onRemove: () => setSoVencendo(false) }] : [])]}
+        onClear={() => setFilters({ q: "", pendencia: "" })} resultCount={filtered.length} resultLabel="exceção(ões)"
+      />
 
       <Tabs value={tab} onValueChange={(v) => { setTab(v as TabKey); setPage(1); }}>
         <TabsList>
@@ -257,7 +257,6 @@ export default function ExcecoesPage() {
           <TabsTrigger value="expiradas">Expiradas ({counts.expiradas})</TabsTrigger>
           <TabsTrigger value="todas">Todas ({counts.total})</TabsTrigger>
         </TabsList>
-        {soVencendo && <Button variant="outline" size="sm" className="ml-2" onClick={() => { setSoVencendo(false); setPage(1); }}>Filtro: vencendo em 15 dias ×</Button>}
         {(["pendentes", "aprovadas", "rejeitadas", "expiradas", "todas"] as TabKey[]).map((t) => (
           <TabsContent key={t} value={t} className="mt-4">
             <Card><CardContent className="p-0">

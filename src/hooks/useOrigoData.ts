@@ -190,17 +190,13 @@ export function useEventosJMLPage(p: EventosJMLPageParams) {
   return useQuery({
     queryKey: ["eventos_jml_page", p],
     queryFn: async () => {
-      let q = supabase.from("eventos_jml").select("*", { count: "exact" })
-        .order("created_at", { ascending: false }).order("id", { ascending: false })
-        .range((p.page - 1) * p.pageSize, p.page * p.pageSize - 1);
-      if (p.tipo && p.tipo !== "todos") q = q.eq("tipo", p.tipo as "joiner" | "mover" | "leaver" | "pre_leaver" | "pre_leaver_revertido");
-      if (p.origem && p.origem !== "todos") q = q.eq("origem", p.origem);
-      if (p.since) q = q.gte("created_at", p.since);
-      if (p.search) q = q.ilike("colaborador_nome", `%${p.search.replace(/[\\%_]/g, "\\$&")}%`);
-      const { data, error, count } = await q;
+      const { data, error } = await (supabase as Row).rpc("eventos_jml_search_page", {
+        p_page: p.page, p_page_size: p.pageSize, p_search: p.search || null,
+        p_tipo: p.tipo && p.tipo !== "todos" ? p.tipo : null,
+        p_origem: p.origem && p.origem !== "todos" ? p.origem : null, p_since: p.since || null,
+      });
       if (error) throw error;
-      if (count === null) throw new Error("Contagem JML indisponível");
-      return { rows: data ?? [], total: count };
+      return { rows: (data?.rows ?? []) as Row[], total: Number(data?.total ?? 0) };
     },
     ...REFETCH_OPTS,
     placeholderData: undefined,
@@ -297,24 +293,20 @@ export function usePerfilSharepoint(perfilId?: string) {
 
 // ─── Auditoria / alertas ──────────────────────────────────────────────────────
 
-export interface AuditoriaPageParams { page: number; pageSize: number; search?: string; entidade?: string; operador?: string }
+export interface AuditoriaPageParams { page: number; pageSize: number; search?: string; entidade?: string; operador?: string; acao?: string; from?: string; to?: string }
 
-/** Auditoria paginada no servidor (a tabela cresce sem limite). */
-export function useAuditoriaPage({ page, pageSize, search, entidade, operador }: AuditoriaPageParams) {
+/** Auditoria paginada no banco, sem distinção de acentos e preservando RLS. */
+export function useAuditoriaPage(params: AuditoriaPageParams) {
   return useQuery({
-    queryKey: ["auditoria_page", page, pageSize, search ?? "", entidade ?? "", operador ?? ""],
+    queryKey: ["auditoria_page", params],
     queryFn: async () => {
-      let q = (supabase as Row).from("auditoria").select("*", { count: "exact" }).order("timestamp", { ascending: false })
-        .range((page - 1) * pageSize, page * pageSize - 1);
-      if (entidade) q = q.eq("entidade", entidade);
-      if (operador) q = q.eq("operador", operador);
-      if (search) {
-        const safe = search.replace(/[%,()]/g, " ");
-        q = q.or(`acao.ilike.%${safe}%,resumo.ilike.%${safe}%,operador.ilike.%${safe}%,entidade_id.ilike.%${safe}%`);
-      }
-      const { data, error, count } = await q;
+      const { data, error } = await (supabase as Row).rpc("auditoria_search_page", {
+        p_page: params.page, p_page_size: params.pageSize, p_search: params.search || null,
+        p_entidade: params.entidade || null, p_operador: params.operador || null, p_acao: params.acao || null,
+        p_from: params.from || null, p_to: params.to || null,
+      });
       if (error) throw error;
-      return { rows: (data ?? []) as Row[], total: count ?? 0 };
+      return { rows: (data?.rows ?? []) as Row[], total: Number(data?.total ?? 0) };
     },
     ...REFETCH_OPTS,
   });
@@ -324,13 +316,12 @@ export function useAuditoriaFiltros() {
   return useQuery({
     queryKey: ["auditoria_filtros"],
     queryFn: async () => {
-      const { data, error } = await (supabase as Row).from("auditoria").select("entidade, operador").order("timestamp", { ascending: false }).limit(2000);
+      const { data, error } = await (supabase as Row).rpc("auditoria_filter_options");
       if (error) throw error;
-      const entidades = Array.from(new Set((data ?? []).map((r: Row) => r.entidade).filter(Boolean))).sort() as string[];
-      const operadores = Array.from(new Set((data ?? []).map((r: Row) => r.operador).filter(Boolean))).sort() as string[];
-      return { entidades, operadores };
+      return { entidades: (data?.entidades ?? []) as string[], operadores: (data?.operadores ?? []) as string[], acoes: (data?.acoes ?? []) as string[] };
     },
     ...REFETCH_OPTS,
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -355,29 +346,22 @@ export function useQueueStats() {
 
 export interface QueuePageParams {
   page: number; pageSize: number; status?: string[]; actionType?: string; search?: string; requestedBy?: string;
-  colaboradorId?: string; terceiroId?: string; processedFrom?: string;
+  colaboradorId?: string; terceiroId?: string; processedFrom?: string; onlyCritical?: boolean;
 }
 
 /** Fila paginada no servidor com filtros. */
 export function useQueuePage(p: QueuePageParams) {
   return useQuery({
-    queryKey: ["iam_queue_page", p.page, p.pageSize, (p.status ?? []).join(","), p.actionType ?? "", p.search ?? "", p.requestedBy ?? "", p.colaboradorId ?? "", p.terceiroId ?? "", p.processedFrom ?? ""],
+    queryKey: ["iam_queue_page", p],
     queryFn: async () => {
-      let q = (supabase as Row).from("iam_queue").select("*", { count: "exact" }).order("created_at", { ascending: false })
-        .range((p.page - 1) * p.pageSize, p.page * p.pageSize - 1);
-      if (p.status?.length) q = q.in("status", p.status);
-      if (p.processedFrom) q = q.gte("processed_at", p.processedFrom);
-      if (p.actionType) q = q.eq("action_type", p.actionType);
-      if (p.requestedBy) q = q.eq("requested_by", p.requestedBy);
-      if (p.colaboradorId) q = q.eq("colaborador_id", p.colaboradorId);
-      if (p.terceiroId) q = q.eq("terceiro_id", p.terceiroId);
-      if (p.search) {
-        const safe = p.search.replace(/[%,()]/g, " ");
-        q = q.or(`target_identity.ilike.%${safe}%,payload_json->>displayName.ilike.%${safe}%,payload_json->>mail.ilike.%${safe}%,payload_json->>samAccountName.ilike.%${safe}%,correlation_id.ilike.%${safe}%,requested_by.ilike.%${safe}%`);
-      }
-      const { data, error, count } = await q;
+      const { data, error } = await (supabase as Row).rpc("iam_queue_search_page", {
+        p_page: p.page, p_page_size: p.pageSize, p_status: p.status?.length ? p.status : null,
+        p_action_type: p.actionType || null, p_requested_by: p.requestedBy || null, p_search: p.search || null,
+        p_processed_from: p.processedFrom || null, p_only_critical: p.onlyCritical ?? false,
+        p_colaborador_id: p.colaboradorId || null, p_terceiro_id: p.terceiroId || null,
+      });
       if (error) throw error;
-      return { rows: (data ?? []) as Row[], total: count ?? 0 };
+      return { rows: (data?.rows ?? []) as Row[], total: Number(data?.total ?? 0) };
     },
     ...REFETCH_OPTS,
   });

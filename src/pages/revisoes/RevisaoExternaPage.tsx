@@ -12,6 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { invokeFunction } from "@/lib/invokeFunction";
 import { useToast } from "@/hooks/use-toast";
 import logoImg from "@/assets/logo.png";
+import { matchesSearch } from "@/lib/search";
+import SearchInput from "@/components/filters/SearchInput";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -30,6 +33,7 @@ export default function RevisaoExternaPage() {
   const [justif, setJustif] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [decisionFilter, setDecisionFilter] = useState("todos");
   const [visible, setVisible] = useState(PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -55,11 +59,12 @@ export default function RevisaoExternaPage() {
   }, [token]);
 
   const filtered = useMemo(() => itens.filter((it) => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return [it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome].some((v) => (v || "").toLowerCase().includes(s));
-  }), [itens, search]);
-  useEffect(() => { setVisible(PAGE); }, [search]);
+    if (!matchesSearch(search, it.colaborador_nome, it.perfil_nome, it.recurso_nome, it.cargo_nome, it.area_nome)) return false;
+    if (decisionFilter === "pendente" && decisions[it.id]) return false;
+    if (decisionFilter !== "todos" && decisionFilter !== "pendente" && decisions[it.id] !== decisionFilter) return false;
+    return true;
+  }), [itens, search, decisionFilter, decisions]);
+  useEffect(() => { setVisible(PAGE); setSelected(new Set()); }, [search, decisionFilter]);
   const shown = filtered.slice(0, visible);
 
   const setDecision = (id: string, d: string) => { if (!completed) setDecisions((p) => ({ ...p, [id]: d })); };
@@ -128,11 +133,12 @@ export default function RevisaoExternaPage() {
 
         {!completed && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:max-w-sm sm:flex-1 sm:min-w-[200px]"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder={isTerc ? "Buscar terceiro ou empresa…" : "Buscar pessoa, perfil, cargo…"} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
+            <SearchInput className="w-full sm:max-w-sm" placeholder={isTerc ? "Buscar terceiro ou empresa…" : "Buscar pessoa, perfil, cargo…"} value={search} onValueChange={setSearch} />
+            <Select value={decisionFilter} onValueChange={setDecisionFilter}><SelectTrigger className="w-full sm:w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as decisões</SelectItem><SelectItem value="pendente">Sem decisão ({itens.length - decidedCount})</SelectItem><SelectItem value="manter">Mantidos ({manter})</SelectItem><SelectItem value="revogar">{REVOGAR} ({revogar})</SelectItem></SelectContent></Select>
             <div className="flex w-full gap-2 sm:w-auto">
-            <Button variant="outline" size="sm" className="h-10 flex-1 px-2 text-xs sm:h-9 sm:flex-none sm:px-3 sm:text-sm" onClick={() => setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map((it) => it.id)))}><CheckSquare className="mr-1 hidden h-3 w-3 sm:inline" />{selected.size === filtered.length && filtered.length > 0 ? "Desmarcar" : "Selecionar todos"}</Button>
-            <Button variant="outline" size="sm" onClick={() => bulk("manter")} className="h-10 flex-1 border-success/30 px-2 text-xs text-success hover:bg-success/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><Check className="mr-1 hidden h-3 w-3 sm:inline" />Manter {selected.size ? `(${selected.size})` : "todos"}</Button>
-            <Button variant="outline" size="sm" onClick={() => bulk("revogar")} className="h-10 flex-1 border-destructive/30 px-2 text-xs text-destructive hover:bg-destructive/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><X className="mr-1 hidden h-3 w-3 sm:inline" />{REVOGAR} {selected.size ? `(${selected.size})` : "todos"}</Button>
+            <Button variant="outline" size="sm" className="h-10 flex-1 px-2 text-xs sm:h-9 sm:flex-none sm:px-3 sm:text-sm" onClick={() => setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map((it) => it.id)))}><CheckSquare className="mr-1 hidden h-3 w-3 sm:inline" />{selected.size === filtered.length && filtered.length > 0 ? "Desmarcar" : "Selecionar filtrados"}</Button>
+            <Button variant="outline" size="sm" onClick={() => bulk("manter")} className="h-10 flex-1 border-success/30 px-2 text-xs text-success hover:bg-success/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><Check className="mr-1 hidden h-3 w-3 sm:inline" />Manter {selected.size ? `(${selected.size})` : "filtrados"}</Button>
+            <Button variant="outline" size="sm" onClick={() => bulk("revogar")} className="h-10 flex-1 border-destructive/30 px-2 text-xs text-destructive hover:bg-destructive/10 sm:h-9 sm:flex-none sm:px-3 sm:text-sm"><X className="mr-1 hidden h-3 w-3 sm:inline" />{REVOGAR} {selected.size ? `(${selected.size})` : "filtrados"}</Button>
             </div>
           </div>
         )}

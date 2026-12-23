@@ -3441,6 +3441,23 @@ export type Database = {
         Returns: Json
       }
       audit_operador: { Args: Record<PropertyKey, never>; Returns: string }
+      auditoria_filter_options: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      auditoria_search_page: {
+        Args: {
+          p_acao?: string
+          p_entidade?: string
+          p_from?: string
+          p_operador?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
       cargo_pessoas_ativas: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3584,6 +3601,17 @@ export type Database = {
       dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       dashboard_people_series: { Args: { p_days?: number }; Returns: Json }
       dashboard_series: { Args: { p_days?: number }; Returns: Json }
+      eventos_jml_search_page: {
+        Args: {
+          p_origem?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_since?: string
+          p_tipo?: string
+        }
+        Returns: Json
+      }
       excecao_decidir: {
         Args: { p_comentario?: string; p_decisao: string; p_id: string }
         Returns: Json
@@ -3762,6 +3790,21 @@ export type Database = {
         Args: { p_action: string; p_payload: Json; p_resource_key: string }
         Returns: string
       }
+      iam_queue_search_page: {
+        Args: {
+          p_action_type?: string
+          p_colaborador_id?: string
+          p_only_critical?: boolean
+          p_page?: number
+          p_page_size?: number
+          p_processed_from?: string
+          p_requested_by?: string
+          p_search?: string
+          p_status?: string[]
+          p_terceiro_id?: string
+        }
+        Returns: Json
+      }
       iam_queue_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       iam_resolve_email: { Args: { p_text: string }; Returns: string }
       iam_resource_template: {
@@ -3789,6 +3832,7 @@ export type Database = {
         }
         Returns: Json
       }
+      iam_search_normalize: { Args: { value: string }; Returns: string }
       iam_step_order: { Args: { p_action: string }; Returns: number }
       is_platform_admin: { Args: { _user_id: string }; Returns: boolean }
       jml_alterar_cargo: {
@@ -3940,6 +3984,7 @@ export type Database = {
         Args: { p_dados: Json; p_id: string; p_operador?: string }
         Returns: Json
       }
+      unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "operador" | "viewer" | "platform_admin"

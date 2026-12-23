@@ -9,6 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import TablePagination, { usePagination } from "@/components/TablePagination";
@@ -79,8 +83,10 @@ export default function RevisoesPage() {
   const [selectedResp, setSelectedResp] = useState("");
   const [dataLimite, setDataLimite] = useState(() => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
   const [creating, setCreating] = useState(false);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get("status") || "todas");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", status: "todas", tipo_filtro: "todos", periodo: "todos" });
+  const search = filterValues.q;
+  const statusFilter = filterValues.status;
+  const setStatusFilter = (value: string) => setFilter("status", value);
 
   const list = (revisoes ?? []) as Row[];
   const hoje = new Date().toISOString().slice(0, 10);
@@ -99,9 +105,9 @@ export default function RevisoesPage() {
 
   const filtered = list.filter((r) => {
     if (statusFilter === "atrasadas" ? !isAtrasada(r) : statusFilter !== "todas" && r.status !== statusFilter) return false;
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (r.nome || "").toLowerCase().includes(s) || (r.responsavel || "").toLowerCase().includes(s) || (r.owner_email || "").toLowerCase().includes(s);
+    if (filterValues.tipo_filtro !== "todos" && r.tipo !== filterValues.tipo_filtro) return false;
+    if (filterValues.periodo !== "todos" && new Date(r.created_at).getTime() < Date.now() - Number(filterValues.periodo) * 86400000) return false;
+    return matchesSearch(search, r.nome, r.responsavel, r.owner_email, r.criada_por);
   });
   const { paginatedItems, safePage } = usePagination(filtered, page, pageSize);
   const abertas = list.filter((r) => r.status === "em_andamento");
@@ -172,17 +178,21 @@ export default function RevisoesPage() {
         { label: "Campanhas", value: list.length, active: statusFilter === "todas", onClick: () => { setStatusFilter("todas"); setPage(1); } },
       ]} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative max-w-sm flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Nome, responsável ou e-mail…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
-        </div>
-        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todas">Todas</SelectItem><SelectItem value="em_andamento">Em andamento</SelectItem><SelectItem value="atrasadas">Atrasadas</SelectItem><SelectItem value="concluida">Concluídas</SelectItem><SelectItem value="cancelada">Canceladas</SelectItem></SelectContent>
-        </Select>
-        <span className="ml-auto text-xs text-muted-foreground">{filtered.length} campanha(s)</span>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Campanha, responsável ou e-mail…" value={search} onValueChange={(value) => { setFilter("q", value); setPage(1); }} />}
+        filters={<>
+          <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}><SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todos os status</SelectItem><SelectItem value="em_andamento">Em andamento</SelectItem><SelectItem value="atrasadas">Atrasadas</SelectItem><SelectItem value="concluida">Concluídas</SelectItem><SelectItem value="cancelada">Canceladas</SelectItem></SelectContent></Select>
+          <Select value={filterValues.tipo_filtro} onValueChange={(value) => setFilter("tipo_filtro", value)}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem><SelectItem value="aplicacao">Aplicação</SelectItem><SelectItem value="gestor">Gestor</SelectItem><SelectItem value="terceiros">Terceiros</SelectItem></SelectContent></Select>
+          <Select value={filterValues.periodo} onValueChange={(value) => setFilter("periodo", value)}><SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todo o período</SelectItem><SelectItem value="30">Últimos 30 dias</SelectItem><SelectItem value="90">Últimos 90 dias</SelectItem><SelectItem value="365">Último ano</SelectItem></SelectContent></Select>
+        </>}
+        activeFilters={[
+          ...(search ? [{ key: "q", label: `Busca: ${search}`, onRemove: () => setFilter("q", "") }] : []),
+          ...(statusFilter !== "todas" ? [{ key: "status", label: `Status: ${statusFilter === "atrasadas" ? "Atrasadas" : STATUS[statusFilter]?.label ?? statusFilter}`, onRemove: () => setStatusFilter("todas") }] : []),
+          ...(filterValues.tipo_filtro !== "todos" ? [{ key: "tipo", label: `Tipo: ${TIPO[filterValues.tipo_filtro]?.label ?? filterValues.tipo_filtro}`, onRemove: () => setFilter("tipo_filtro", "todos") }] : []),
+          ...(filterValues.periodo !== "todos" ? [{ key: "periodo", label: `Criadas: ${filterValues.periodo} dias`, onRemove: () => setFilter("periodo", "todos") }] : []),
+        ]}
+        onClear={clearFilters} resultCount={filtered.length} resultLabel="campanha(s)"
+      />
 
       <Card><CardContent className="p-0">
         {isLoading ? (

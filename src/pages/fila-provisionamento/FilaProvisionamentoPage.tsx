@@ -4,11 +4,10 @@ import { completedQueueLink, queueStatuses } from "@/lib/dashboardFilters";
 import QueryState from "@/components/QueryState";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Check, ChevronRight, X, Bot, CheckCircle2, Clock, ListOrdered, Loader2, RotateCcw, Search, ShieldCheck, XCircle, Ban, Eye } from "lucide-react";
+import { Check, ChevronRight, X, Bot, CheckCircle2, Clock, ListOrdered, Loader2, RotateCcw, ShieldCheck, XCircle, Ban, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +28,8 @@ import { useResourceNameResolver } from "@/lib/resourceNames";
 import { actionBadgeClass, actionLabel, actionScope, QUEUE_STATUS_META, statusLabel } from "@/lib/queueLabels";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import SearchInput from "@/components/filters/SearchInput";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
@@ -145,14 +146,13 @@ export default function FilaProvisionamentoPage() {
   const processedFrom = params.get("processed_from") || undefined;
   const actionFilter = params.get("action") || "todos";
   const originFilter = params.get("origem") || "todos";
-  const [busca, setBusca] = useState(params.get("q") || "");
-  const [buscaDebounced, setBuscaDebounced] = useState(busca);
+  const busca = params.get("q") || "";
+  const buscaDebounced = useDebouncedValue(busca.trim());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [reprocessAllOpen, setReprocessAllOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<Row | null>(null);
 
-  useEffect(() => { const t = setTimeout(() => setBuscaDebounced(busca.trim()), 300); return () => clearTimeout(t); }, [busca]);
   useEffect(() => { setPage(1); }, [statusKey, actionFilter, originFilter, buscaDebounced, processedFrom]);
 
   const setFilter = (key: string, value: string) => {
@@ -270,10 +270,7 @@ export default function FilaProvisionamentoPage() {
       {tab === "aprovacao" ? <AprovacaoTab /> : (<>
       {processedFrom && <div className="text-sm">Concluídos desde {new Date(processedFrom).toLocaleString("pt-BR")} <Button variant="ghost" onClick={() => { const next = new URLSearchParams(params); next.delete("processed_from"); setParams(next); }}>Limpar período</Button></div>}
       <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-[220px] max-w-md flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Nome, e-mail, login, origem ou correlation ID…" className="pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </div>
+        <SearchInput className="max-w-md" placeholder="Nome, e-mail, login, origem ou correlation ID…" value={busca} onValueChange={(value) => setFilter("q", value)} />
         <Select value={statusKey} onValueChange={(v) => setFilter("status", v)}>
           <SelectTrigger className="w-[210px]"><SelectValue /></SelectTrigger>
           <SelectContent>{STATUS_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>

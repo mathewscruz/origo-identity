@@ -30,6 +30,10 @@ import ProductLogo from "@/components/ProductLogo";
 import ConfirmImpactDialog from "@/components/ConfirmImpactDialog";
 import { humanize } from "@/lib/labels";
 import { licencaCritica } from "@/lib/dashboardFilters";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 
 type UnifiedLicense = {
   id: string;
@@ -74,11 +78,15 @@ export default function LicencasPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ nome: "", aplicacao_id: "", total: "0", em_uso: "0", tipo: "SaaS", custo_unitario: "", renovacao: "" });
-  const [tab, setTab] = useState("todas");
-  const [soCriticas, setSoCriticas] = useState(false); // nunca abre filtrado; filtro só quando clicar no indicador
-  const [search, setSearch] = useState("");
+  const { values: filterValues, setFilter, setFilters } = useFilterParams({ q: "", aba: "todas", criticas: "0", trials: "1", uso: "todos" });
+  const tab = filterValues.aba;
+  const setTab = (value: string) => setFilter("aba", value);
+  const soCriticas = filterValues.criticas === "1"; // nunca abre filtrado
+  const setSoCriticas = (value: boolean) => setFilter("criticas", value ? "1" : "0");
+  const search = filterValues.q;
   const [syncing, setSyncing] = useState(false);
-  const [hideTrials, setHideTrials] = useState(true);
+  const hideTrials = filterValues.trials === "1";
+  const setHideTrials = (value: boolean) => setFilter("trials", value ? "1" : "0");
 
   const isLoading = loadingLicencas || loadingEntra;
 
@@ -138,11 +146,11 @@ export default function LicencasPage() {
     if (tab === "externas" && l.origem !== "externa") return false;
     if (hideTrials && l.is_trial) return false;
     if (soCriticas && !licencaCritica(l, criticalPct)) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      if (!l.display_name.toLowerCase().includes(q) && !l.nome.toLowerCase().includes(q)) return false;
-    }
-    return true;
+    const pct = l.total > 0 ? (l.em_uso / l.total) * 100 : (l.em_uso > 0 ? 101 : 0);
+    if (filterValues.uso === "excedente" && pct <= 100) return false;
+    if (filterValues.uso === "total" && pct !== 100) return false;
+    if (filterValues.uso === "vagas" && pct >= 100) return false;
+    return matchesSearch(search, l.display_name, l.nome, l.aplicacao_nome);
   });
 
   // Counters reflect the currently visible (filtered) population
@@ -229,27 +237,22 @@ export default function LicencasPage() {
         { label: `Críticas (≥${criticalPct}%)`, value: criticos, tone: criticos > 0 ? "danger" : "default", active: soCriticas, onClick: () => { setSoCriticas(!soCriticas); setPage(1); } },
       ]} />
 
-      {/* Tabs + Search + toggle */}
-      <div className="flex flex-col items-start justify-between gap-3 lg:flex-row lg:items-center">
-        <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); }}>
-          <TabsList>
-            <TabsTrigger value="todas">Todas ({allLicenses.filter(l => !hideTrials || !l.is_trial).length})</TabsTrigger>
-            <TabsTrigger value="microsoft">Microsoft ({msLicenses.filter(l => !hideTrials || !l.is_trial).length})</TabsTrigger>
-            <TabsTrigger value="externas">Outros ({extLicenses.length})</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
-          {soCriticas && <Button variant="outline" size="sm" onClick={() => { setSoCriticas(false); setPage(1); }}>Filtro: críticas ×</Button>}
-          <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
-            <Switch checked={hideTrials} onCheckedChange={(v) => { setHideTrials(v); setPage(1); }} />
-            Ocultar trials/free
-          </label>
-          <div className="relative min-w-0 flex-1 basis-48 lg:w-64 lg:flex-none">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar licença..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
-          </div>
-        </div>
-      </div>
+      <Tabs value={tab} onValueChange={(value) => { setTab(value); setPage(1); }}><TabsList><TabsTrigger value="todas">Todas ({allLicenses.filter(l => !hideTrials || !l.is_trial).length})</TabsTrigger><TabsTrigger value="microsoft">Microsoft ({msLicenses.filter(l => !hideTrials || !l.is_trial).length})</TabsTrigger><TabsTrigger value="externas">Outros ({extLicenses.length})</TabsTrigger></TabsList></Tabs>
+      <FilterBar
+        search={<SearchInput placeholder="Licença, SKU ou aplicação…" value={search} onValueChange={(value) => { setFilter("q", value); setPage(1); }} />}
+        filters={<>
+          <Select value={filterValues.uso} onValueChange={(value) => { setFilter("uso", value); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Qualquer utilização</SelectItem><SelectItem value="vagas">Com vagas disponíveis</SelectItem><SelectItem value="total">100% utilizada</SelectItem><SelectItem value="excedente">Acima do contratado</SelectItem></SelectContent></Select>
+          <Button variant={soCriticas ? "default" : "outline"} size="sm" onClick={() => { setSoCriticas(!soCriticas); setPage(1); }}>Só críticas</Button>
+          <label className="flex items-center gap-2 whitespace-nowrap text-xs text-muted-foreground"><Switch checked={hideTrials} onCheckedChange={(value) => { setHideTrials(value); setPage(1); }} />Ocultar trials/free</label>
+        </>}
+        activeFilters={[
+          ...(search ? [{ key: "q", label: `Busca: ${search}`, onRemove: () => setFilter("q", "") }] : []),
+          ...(filterValues.uso !== "todos" ? [{ key: "uso", label: { vagas: "Com vagas", total: "100% utilizada", excedente: "Acima do contratado" }[filterValues.uso] ?? filterValues.uso, onRemove: () => setFilter("uso", "todos") }] : []),
+          ...(soCriticas ? [{ key: "criticas", label: "Só críticas", onRemove: () => setSoCriticas(false) }] : []),
+          ...(hideTrials ? [{ key: "trials", label: "Trials ocultos", onRemove: () => setHideTrials(false) }] : []),
+        ]}
+        onClear={() => setFilters({ q: "", uso: "todos", criticas: "0", trials: "1" })} resultCount={filtered.length} resultLabel="licença(s)"
+      />
 
 
       <div className="flex items-start gap-5">

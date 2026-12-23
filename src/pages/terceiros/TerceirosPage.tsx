@@ -36,6 +36,11 @@ import ColaboradorPicker from "@/components/ColaboradorPicker";
 import { pareceContaServico } from "@/lib/contasServico";
 import { useCanEdit } from "@/hooks/useRole";
 import { useQueryClient } from "@tanstack/react-query";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import SearchableSelect from "@/components/filters/SearchableSelect";
+import useFilterParams from "@/hooks/useFilterParams";
 
 const criticidadeConfig: Record<string, { label: string; class: string }> = {
   baixa: { label: "Baixa", class: "bg-muted text-muted-foreground" },
@@ -79,7 +84,9 @@ export default function TerceirosPage() {
     { key: "crit", label: "Criticidade", index: 4 }, { key: "fim", label: "Fim contrato", index: 5 },
     { key: "reval", label: "Revalidação", index: 6 },
   ]);
-  const [busca, setBusca] = useState("");
+  const { values: filterValues, setFilter, setFilters } = useFilterParams({ q: "", status: "ativo", contrato: "todos", criticidade: "todos", empresa: "todos", responsavel: "todos" });
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
   const buscaDeferida = useDeferredValue(busca);
   const revalCiclo = parseInt(useParametro("terceiro_revalidacao_dias", "45"), 10) || 45;
   const [page, setPage] = useState(1);
@@ -98,7 +105,7 @@ export default function TerceirosPage() {
   const dominioTerceiro = useParametro("terceiro_email_dominio", "parceiroorigoenergia.com.br");
   const revalidacaoDias = useParametro("terceiro_revalidacao_dias", "45");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "ativo");
+  const statusFilter = filterValues.status;
 
   // /terceiros?new=1 (paleta) abre o cadastro; ?edit=<id> (detalhe) abre a edição
   useEffect(() => {
@@ -139,8 +146,21 @@ export default function TerceirosPage() {
   const vencendo7d = list.filter((t: any) => { const d = diasRestantes(t.contrato_fim); return d >= 0 && d <= 7; }).length;
   const pend = searchParams.get("pendencia") || "";
   const pendFn = pend === "revalidar" ? (t: any) => tercFiltros.revalidar(t, undefined, Number(revalidacaoDias) || 45) : (tercFiltros as any)[pend];
-  const setStatusF = (v: string) => { setStatusFilter(v); setPage(1); const n = new URLSearchParams(searchParams); n.set("status", v); setSearchParams(n, { replace: true }); };
-  const filtered = list.filter((t: any) => (!pendFn || pendFn(t)) && (statusFilter === "todos" || t.ativo === (statusFilter === "ativo")) && (!buscaDeferida || `${t.nome} ${t.email ?? ""} ${t.empresa_terceira ?? ""}`.toLowerCase().includes(buscaDeferida.toLowerCase())));
+  const setStatusF = (v: string) => { setFilter("status", v); setPage(1); };
+  const empresasList = [...new Set(list.map((t: any) => t.empresa_terceira).filter(Boolean))].sort() as string[];
+  const responsaveisList = [...new Set(list.map((t: any) => t.responsavel).filter(Boolean))].sort() as string[];
+  const filtered = list.filter((t: any) => {
+    if (pendFn && !pendFn(t)) return false;
+    if (statusFilter !== "todos" && t.ativo !== (statusFilter === "ativo")) return false;
+    if (!matchesSearch(buscaDeferida, t.nome, t.email, t.empresa_terceira, t.responsavel, t.sam_account_name)) return false;
+    const dias = diasRestantes(t.contrato_fim);
+    if (filterValues.contrato === "30" && !(t.ativo && dias >= 0 && dias <= 30)) return false;
+    if (filterValues.contrato === "vencido" && !(t.ativo && t.contrato_fim && dias < 0)) return false;
+    if (filterValues.criticidade !== "todos" && t.criticidade !== filterValues.criticidade) return false;
+    if (filterValues.empresa !== "todos" && t.empresa_terceira !== filterValues.empresa) return false;
+    if (filterValues.responsavel !== "todos" && t.responsavel !== filterValues.responsavel) return false;
+    return true;
+  });
   const sorted = useSortableData(filtered, sortField, sortDir);
   const { paginatedItems, safePage } = usePagination(sorted, page, pageSize);
 
@@ -196,9 +216,9 @@ export default function TerceirosPage() {
 
       <MetricStrip loading={isLoading} items={[
         { label: "Ativos", value: list.filter((t: any) => t.ativo).length, tone: "primary", active: statusFilter === "ativo", onClick: () => setStatusF("ativo") },
-        { label: "Vencendo em 30 dias", value: list.filter((t: any) => { const d = diasRestantes(t.contrato_fim); return t.ativo && d >= 0 && d <= 30; }).length, tone: "warning" },
-        { label: "Contrato vencido", value: list.filter((t: any) => t.ativo && t.contrato_fim && diasRestantes(t.contrato_fim) < 0).length, tone: "danger" },
-        { label: "Críticos", value: list.filter((t: any) => t.ativo && t.criticidade === "critica").length },
+        { label: "Vencendo em 30 dias", value: list.filter((t: any) => { const d = diasRestantes(t.contrato_fim); return t.ativo && d >= 0 && d <= 30; }).length, tone: "warning", active: filterValues.contrato === "30", onClick: () => { setFilters({ status: "ativo", contrato: filterValues.contrato === "30" ? "todos" : "30", criticidade: "todos" }); setPage(1); } },
+        { label: "Contrato vencido", value: list.filter((t: any) => t.ativo && t.contrato_fim && diasRestantes(t.contrato_fim) < 0).length, tone: "danger", active: filterValues.contrato === "vencido", onClick: () => { setFilters({ status: "ativo", contrato: filterValues.contrato === "vencido" ? "todos" : "vencido", criticidade: "todos" }); setPage(1); } },
+        { label: "Críticos", value: list.filter((t: any) => t.ativo && t.criticidade === "critica").length, active: filterValues.criticidade === "critica", onClick: () => { setFilters({ status: "ativo", criticidade: filterValues.criticidade === "critica" ? "todos" : "critica", contrato: "todos" }); setPage(1); } },
       ]} />
 
       {canEdit && sugestoes.length > 0 && (
@@ -210,22 +230,30 @@ export default function TerceirosPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar terceiros..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusF}>
-          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ativo">Ativos</SelectItem>
-            <SelectItem value="inativo">Inativos</SelectItem>
-            <SelectItem value="todos">Todos</SelectItem>
-          </SelectContent>
-        </Select>
-        {cols.menu}
-        {TERC_FILTRO_LABEL[pend] && <Button variant="outline" size="sm" onClick={() => { const n = new URLSearchParams(searchParams); n.delete("pendencia"); setSearchParams(n); setPage(1); }}>Filtro: {TERC_FILTRO_LABEL[pend]} ×</Button>}
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome, e-mail, empresa ou responsável…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<>
+          <Select value={statusFilter} onValueChange={setStatusF}><SelectTrigger className="w-[145px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ativo">Ativos</SelectItem><SelectItem value="inativo">Inativos</SelectItem><SelectItem value="todos">Todos</SelectItem></SelectContent></Select>
+          <Select value={filterValues.contrato} onValueChange={(value) => { setFilter("contrato", value); setPage(1); }}><SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os contratos</SelectItem><SelectItem value="30">Vencendo em 30 dias</SelectItem><SelectItem value="vencido">Contrato vencido</SelectItem></SelectContent></Select>
+          <Select value={filterValues.criticidade} onValueChange={(value) => { setFilter("criticidade", value); setPage(1); }}><SelectTrigger className="w-[165px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Toda criticidade</SelectItem>{Object.entries(criticidadeConfig).map(([value, cfg]) => <SelectItem key={value} value={value}>{cfg.label}</SelectItem>)}</SelectContent></Select>
+          {cols.menu}
+        </>}
+        advanced={<>
+          <SearchableSelect value={filterValues.empresa} onValueChange={(value) => { setFilter("empresa", value); setPage(1); }} options={[{ value: "todos", label: "Todas as empresas" }, ...empresasList.map((name) => ({ value: name, label: name }))]} placeholder="Todas as empresas" searchPlaceholder="Buscar empresa…" />
+          <SearchableSelect value={filterValues.responsavel} onValueChange={(value) => { setFilter("responsavel", value); setPage(1); }} options={[{ value: "todos", label: "Todos os responsáveis" }, ...responsaveisList.map((name) => ({ value: name, label: name }))]} placeholder="Todos os responsáveis" searchPlaceholder="Buscar responsável…" />
+        </>}
+        activeFilters={[
+          ...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []),
+          ...(statusFilter !== "ativo" ? [{ key: "status", label: statusFilter === "inativo" ? "Inativos" : "Todos os status", onRemove: () => setStatusF("ativo") }] : []),
+          ...(filterValues.contrato !== "todos" ? [{ key: "contrato", label: filterValues.contrato === "30" ? "Vencendo em 30 dias" : "Contrato vencido", onRemove: () => setFilter("contrato", "todos") }] : []),
+          ...(filterValues.criticidade !== "todos" ? [{ key: "criticidade", label: `Criticidade: ${criticidadeConfig[filterValues.criticidade]?.label ?? filterValues.criticidade}`, onRemove: () => setFilter("criticidade", "todos") }] : []),
+          ...(filterValues.empresa !== "todos" ? [{ key: "empresa", label: `Empresa: ${filterValues.empresa}`, onRemove: () => setFilter("empresa", "todos") }] : []),
+          ...(filterValues.responsavel !== "todos" ? [{ key: "responsavel", label: `Responsável: ${filterValues.responsavel}`, onRemove: () => setFilter("responsavel", "todos") }] : []),
+          ...(TERC_FILTRO_LABEL[pend] ? [{ key: "pendencia", label: TERC_FILTRO_LABEL[pend], onRemove: () => { const next = new URLSearchParams(searchParams); next.delete("pendencia"); setSearchParams(next); } }] : []),
+        ]}
+        onClear={() => { const next = new URLSearchParams(searchParams); ["q", "status", "contrato", "criticidade", "empresa", "responsavel", "pendencia"].forEach((key) => next.delete(key)); setSearchParams(next, { replace: true }); setPage(1); }}
+        resultCount={filtered.length} resultLabel="terceiro(s)"
+      />
 
       <Card><CardContent className="p-0">
         {isLoading ? <div className="p-4 space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : (

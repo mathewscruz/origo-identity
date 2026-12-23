@@ -37,6 +37,11 @@ import SortableHeader, { SortDirection, useSortableData } from "@/components/Sor
 import { formatAreaName } from "@/lib/formatters";
 import { humanize } from "@/lib/labels";
 import { initialColaboradorStatusFilter, matchesColaboradorStatus } from "@/lib/colaboradoresListaStatus";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import SearchableSelect from "@/components/filters/SearchableSelect";
+import useFilterParams from "@/hooks/useFilterParams";
 
 const statusConfig = Object.fromEntries(Object.entries(COLAB_STATUS_META).map(([k, v]) => [k, { label: v.label, class: v.className }]));
 
@@ -72,10 +77,17 @@ const emptyForm: ColabForm = {
 export default function ColaboradoresPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [busca, setBusca] = useState(searchParams.get("q") || "");
-  const [statusFilter, setStatusFilter] = useState(initialColaboradorStatusFilter(searchParams.get("status")));
-  const [cargoFilter, setCargoFilter] = useState("todos");
-  const [areaFilter, setAreaFilter] = useState("todos");
+  const { values: filterValues, setFilter } = useFilterParams({ q: "", status: "ativo", area: "todos", cargo: "todos", empresa: "todos", gestor: "todos" });
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
+  const statusFilter = initialColaboradorStatusFilter(filterValues.status);
+  const setStatusFilter = (value: string) => setFilter("status", value);
+  const cargoFilter = filterValues.cargo;
+  const setCargoFilter = (value: string) => setFilter("cargo", value);
+  const areaFilter = filterValues.area;
+  const setAreaFilter = (value: string) => setFilter("area", value);
+  const empresaFilter = filterValues.empresa;
+  const gestorFilter = filterValues.gestor;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [sortField, setSortField] = useState<string | null>(null);
@@ -190,17 +202,23 @@ export default function ColaboradoresPage() {
     if (searchParams.get("suspenso_preventivo") === "true" && !isPreventivelySuspended(c)) return false;
     const pf = searchParams.get("pendencia") as keyof typeof colabFiltros | null;
     if (pf && colabFiltros[pf] && !colabFiltros[pf](c)) return false;
-    if (buscaDeferida && !c.nome.toLowerCase().includes(buscaDeferida.toLowerCase()) && !c.email.toLowerCase().includes(buscaDeferida.toLowerCase())) return false;
+    if (!matchesSearch(buscaDeferida, c.nome, c.email, c.matricula, c.sam_account_name)) return false;
     if (!matchesColaboradorStatus(c.status, statusFilter)) return false;
     if (areaFilter !== "todos" && c.area !== areaFilter) return false;
     if (cargoFilter !== "todos" && c.cargo !== cargoFilter) return false;
+    if (empresaFilter !== "todos" && c.empresa_id !== empresaFilter) return false;
+    if (gestorFilter !== "todos" && c.gestor_id !== gestorFilter) return false;
     return true;
   });
 
   const sorted = useSortableData(filtered, sortField, sortDir);
   const { paginatedItems, safePage } = usePagination(sorted, page, pageSize);
-  const areasList = [...new Set(mapped.map((c) => c.area).filter((a) => a !== "—"))];
-  const cargosList = [...new Set(mapped.map((c) => c.cargo).filter((c) => c !== "—"))];
+  const areasList = [...new Set(mapped.map((c) => c.area).filter((a) => a !== "—"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const cargosList = [...new Set(mapped.map((c) => c.cargo).filter((c) => c !== "—"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const areaOptions = [{ value: "todos", label: "Todas as áreas" }, ...areasList.map((name) => ({ value: name, label: name }))];
+  const cargoOptions = [{ value: "todos", label: "Todos os cargos" }, ...cargosList.map((name) => ({ value: name, label: name }))];
+  const empresaOptions = [{ value: "todos", label: "Todas as empresas" }, ...((empresas ?? []) as any[]).map((e) => ({ value: e.id, label: e.nome }))];
+  const gestorOptions = [{ value: "todos", label: "Todos os gestores" }, ...mapped.filter((c) => c.status === "ativo").map((c) => ({ value: c.id, label: c.nome, description: c.email }))];
 
   function openNew() {
     setEditingId(null);
@@ -346,36 +364,31 @@ export default function ColaboradoresPage() {
         ]} />;
       })()}
 
-      <div className="flex flex-wrap gap-2">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar nome ou email..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-        </div>
-        {cols.menu}
-        {searchParams.get("suspenso_preventivo") === "true" && <Button variant="outline" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("suspenso_preventivo"); setSearchParams(next); setPage(1); }}>Suspensos preventivamente ×</Button>}
-        {COLAB_FILTRO_LABEL[searchParams.get("pendencia") || ""] && <Button variant="outline" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("pendencia"); setSearchParams(next); setPage(1); }}>Filtro: {COLAB_FILTRO_LABEL[searchParams.get("pendencia")!]} ×</Button>}
-        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); const n = new URLSearchParams(searchParams); n.set("status", v); setSearchParams(n, { replace: true }); }}>
-          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="nao_desligados">Não desligados</SelectItem>
-            {statusOptions.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Área" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todas áreas</SelectItem>
-            {areasList.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={cargoFilter} onValueChange={(v) => { setCargoFilter(v); setPage(1); }}>
-          <SelectTrigger className="w-[200px]"><SelectValue placeholder="Cargo" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos cargos</SelectItem>
-            {cargosList.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome, e-mail, matrícula ou login…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<>
+          <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}><SelectTrigger className="w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger><SelectContent><SelectItem value="nao_desligados">Não desligados</SelectItem>{statusOptions.map((status) => <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>)}</SelectContent></Select>
+          <SearchableSelect value={areaFilter} onValueChange={(value) => { setAreaFilter(value); setPage(1); }} options={areaOptions} placeholder="Todas as áreas" searchPlaceholder="Buscar área…" className="w-[190px]" />
+          <SearchableSelect value={cargoFilter} onValueChange={(value) => { setCargoFilter(value); setPage(1); }} options={cargoOptions} placeholder="Todos os cargos" searchPlaceholder="Buscar cargo…" className="w-[210px]" />
+          {cols.menu}
+        </>}
+        advanced={<>
+          <SearchableSelect value={empresaFilter} onValueChange={(value) => { setFilter("empresa", value); setPage(1); }} options={empresaOptions} placeholder="Todas as empresas" searchPlaceholder="Buscar empresa…" />
+          <SearchableSelect value={gestorFilter} onValueChange={(value) => { setFilter("gestor", value); setPage(1); }} options={gestorOptions} placeholder="Todos os gestores" searchPlaceholder="Buscar gestor…" />
+        </>}
+        activeFilters={[
+          ...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []),
+          ...(filterValues.status !== "ativo" ? [{ key: "status", label: `Status: ${statusFilter === "nao_desligados" ? "Não desligados" : statusOptions.find((s) => s.value === statusFilter)?.label ?? statusFilter}`, onRemove: () => setStatusFilter("ativo") }] : []),
+          ...(areaFilter !== "todos" ? [{ key: "area", label: `Área: ${areaFilter}`, onRemove: () => setAreaFilter("todos") }] : []),
+          ...(cargoFilter !== "todos" ? [{ key: "cargo", label: `Cargo: ${cargoFilter}`, onRemove: () => setCargoFilter("todos") }] : []),
+          ...(empresaFilter !== "todos" ? [{ key: "empresa", label: `Empresa: ${empresaOptions.find((e) => e.value === empresaFilter)?.label ?? empresaFilter}`, onRemove: () => setFilter("empresa", "todos") }] : []),
+          ...(gestorFilter !== "todos" ? [{ key: "gestor", label: `Gestor: ${gestorOptions.find((g) => g.value === gestorFilter)?.label ?? gestorFilter}`, onRemove: () => setFilter("gestor", "todos") }] : []),
+          ...(searchParams.get("suspenso_preventivo") === "true" ? [{ key: "suspenso", label: "Suspensos preventivamente", onRemove: () => { const next = new URLSearchParams(searchParams); next.delete("suspenso_preventivo"); setSearchParams(next); } }] : []),
+          ...(COLAB_FILTRO_LABEL[searchParams.get("pendencia") || ""] ? [{ key: "pendencia", label: COLAB_FILTRO_LABEL[searchParams.get("pendencia")!], onRemove: () => { const next = new URLSearchParams(searchParams); next.delete("pendencia"); setSearchParams(next); } }] : []),
+        ]}
+        onClear={() => { const next = new URLSearchParams(searchParams); ["q", "status", "area", "cargo", "empresa", "gestor", "pendencia", "suspenso_preventivo"].forEach((key) => next.delete(key)); setSearchParams(next, { replace: true }); setPage(1); }}
+        resultCount={filtered.length} resultLabel="colaborador(es)"
+      />
 
       <div className="flex items-start gap-4">
       <div className="min-w-0 flex-1 space-y-4">

@@ -1,3 +1,7 @@
+import useFilterParams from "@/hooks/useFilterParams";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import { matchesSearch } from "@/lib/search";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -68,9 +72,13 @@ export default function UsuariosPage() {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [busca, setBusca] = useState("");
-  const [roleFilter, setRoleFilter] = useState("todos");
-  const [statusFilter, setStatusFilter] = useState("todos");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", papel: "todos", status: "todos" });
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
+  const roleFilter = filterValues.papel;
+  const setRoleFilter = (value: string) => setFilter("papel", value);
+  const statusFilter = filterValues.status;
+  const setStatusFilter = (value: string) => setFilter("status", value);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Usuario | null>(null);
@@ -95,11 +103,10 @@ export default function UsuariosPage() {
   const semAcesso30d = list.filter((u) => u.ativo && (!u.last_sign_in_at || new Date(u.last_sign_in_at).getTime() < Date.now() - 30 * 86400000)).length;
 
   const filtered = useMemo(() => {
-    const q = busca.trim().toLowerCase();
     return list.filter((u) =>
       (roleFilter === "todos" || u.role === roleFilter) &&
       (statusFilter === "todos" || (statusFilter === "ativos" ? u.ativo : statusFilter === "inativos" ? !u.ativo : statusFilter === "senha_temp" ? !!u.must_change_password : true)) &&
-      (!q || `${u.nome} ${u.email}`.toLowerCase().includes(q)));
+      matchesSearch(busca, u.nome, u.email));
   }, [list, busca, roleFilter, statusFilter]);
   const { paginatedItems, safePage } = usePagination(filtered, page, pageSize);
 
@@ -242,7 +249,7 @@ export default function UsuariosPage() {
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{myProfile?.nome || "Você"}<Badge variant="outline" className={roleMeta(myRole || "viewer").badge}>{roleMeta(myRole || "viewer").label}</Badge></p>
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">{myProfile?.nome || "Você"}<Badge variant="outline" className={roleMeta(myRole || "viewer").badge}>{roleMeta(myRole || "viewer").label}</Badge></div>
             <p className="text-xs text-muted-foreground">{myProfile?.email}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{roleMeta(myRole || "viewer").desc}</p>
           </div>
@@ -253,12 +260,12 @@ export default function UsuariosPage() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1 md:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder="Nome ou e-mail…" className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} /></div>
-        <Select value={roleFilter} onValueChange={(v) => { setRoleFilter(v); setPage(1); }}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os papéis</SelectItem>{ROLES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
-        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os status</SelectItem><SelectItem value="ativos">Ativos</SelectItem><SelectItem value="inativos">Inativos</SelectItem><SelectItem value="senha_temp">Senha temporária</SelectItem></SelectContent></Select>
-        <span className="ml-auto text-xs text-muted-foreground">{filtered.length} usuário(s)</span>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome ou e-mail…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<><Select value={roleFilter} onValueChange={(value) => { setRoleFilter(value); setPage(1); }}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os papéis</SelectItem>{ROLES.map((role) => <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>)}</SelectContent></Select><Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}><SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os status</SelectItem><SelectItem value="ativos">Ativos</SelectItem><SelectItem value="inativos">Inativos</SelectItem><SelectItem value="senha_temp">Senha temporária</SelectItem></SelectContent></Select></>}
+        activeFilters={[...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []), ...(roleFilter !== "todos" ? [{ key: "papel", label: ROLES.find((role) => role.value === roleFilter)?.label ?? roleFilter, onRemove: () => setRoleFilter("todos") }] : []), ...(statusFilter !== "todos" ? [{ key: "status", label: statusFilter === "senha_temp" ? "Senha temporária" : statusFilter === "ativos" ? "Ativos" : "Inativos", onRemove: () => setStatusFilter("todos") }] : [])]}
+        onClear={clearFilters} resultCount={filtered.length} resultLabel="usuário(s)"
+      />
 
       <Card><CardContent className="p-0">
         {isLoading ? (
@@ -283,7 +290,7 @@ export default function UsuariosPage() {
                         <div className="flex items-center gap-3">
                           <Avatar nome={u.nome} />
                           <div className="min-w-0">
-                            <p className="flex items-center gap-1.5 font-medium">{u.nome || "—"}{isMe && <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase">você</Badge>}</p>
+                            <div className="flex items-center gap-1.5 font-medium">{u.nome || "—"}{isMe && <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase">você</Badge>}</div>
                             <p className="flex items-center gap-1 text-xs text-muted-foreground"><Mail className="h-3 w-3" />{u.email}</p>
                           </div>
                         </div>

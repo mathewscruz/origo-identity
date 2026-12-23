@@ -1,5 +1,9 @@
 import { useState, useMemo, useCallback } from "react";
 import { authedFetch } from "@/lib/authedFetch";
+import { matchesSearch } from "@/lib/search";
+import FilterBar from "@/components/filters/FilterBar";
+import SearchInput from "@/components/filters/SearchInput";
+import useFilterParams from "@/hooks/useFilterParams";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,9 +83,13 @@ export default function PerfisAcessoPage() {
     },
   });
 
-  const [busca, setBusca] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState("todos");
-  const [filtroStatus, setFiltroStatus] = useState("todos");
+  const { values: filterValues, setFilter, clearFilters } = useFilterParams({ q: "", tipo: "todos", status: "todos" });
+  const busca = filterValues.q;
+  const setBusca = (value: string) => setFilter("q", value);
+  const filtroTipo = filterValues.tipo;
+  const setFiltroTipo = (value: string) => setFilter("tipo", value);
+  const filtroStatus = filterValues.status;
+  const setFiltroStatus = (value: string) => setFilter("status", value);
   const [buscaApps, setBuscaApps] = useState("");
   const [buscaLicencas, setBuscaLicencas] = useState("");
   const [buscaGrupos, setBuscaGrupos] = useState("");
@@ -119,7 +127,7 @@ export default function PerfisAcessoPage() {
 
   const allPerfis = perfis ?? [];
   const list = allPerfis.filter((p: any) => {
-    if (busca && !p.nome.toLowerCase().includes(busca.toLowerCase())) return false;
+    if (!matchesSearch(busca, p.nome, p.descricao)) return false;
     if (filtroTipo !== "todos" && p.tipo !== filtroTipo) return false;
     if (filtroStatus === "ativo" && !p.ativo) return false;
     if (filtroStatus === "inativo" && p.ativo) return false;
@@ -305,30 +313,12 @@ export default function PerfisAcessoPage() {
         </CardContent></Card>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar perfis..." className="pl-9" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-        </div>
-        <Select value={filtroTipo} onValueChange={v => { setFiltroTipo(v); setPage(1); }}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Tipo" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os tipos</SelectItem>
-            <SelectItem value="funcional">Funcional</SelectItem>
-            <SelectItem value="tecnico">Técnico</SelectItem>
-            <SelectItem value="privilegiado">Privilegiado</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filtroStatus} onValueChange={v => { setFiltroStatus(v); setPage(1); }}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            <SelectItem value="ativo">Ativos</SelectItem>
-            <SelectItem value="inativo">Inativos</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        search={<SearchInput placeholder="Nome ou descrição do perfil…" value={busca} onValueChange={(value) => { setBusca(value); setPage(1); }} />}
+        filters={<><Select value={filtroTipo} onValueChange={(value) => { setFiltroTipo(value); setPage(1); }}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem><SelectItem value="funcional">Funcional</SelectItem><SelectItem value="tecnico">Técnico</SelectItem><SelectItem value="privilegiado">Privilegiado</SelectItem></SelectContent></Select><Select value={filtroStatus} onValueChange={(value) => { setFiltroStatus(value); setPage(1); }}><SelectTrigger className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="ativo">Ativos</SelectItem><SelectItem value="inativo">Inativos</SelectItem></SelectContent></Select></>}
+        activeFilters={[...(busca ? [{ key: "q", label: `Busca: ${busca}`, onRemove: () => setBusca("") }] : []), ...(filtroTipo !== "todos" ? [{ key: "tipo", label: `Tipo: ${filtroTipo}`, onRemove: () => setFiltroTipo("todos") }] : []), ...(filtroStatus !== "todos" ? [{ key: "status", label: filtroStatus === "ativo" ? "Ativos" : "Inativos", onRemove: () => setFiltroStatus("todos") }] : [])]}
+        onClear={clearFilters} resultCount={list.length} resultLabel="perfil(is)"
+      />
 
       <Card>
         <CardContent className="p-0">
