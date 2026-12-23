@@ -6,10 +6,10 @@
 var define_import_meta_env_default = { VITE_SUPABASE_PROJECT_ID: "jobopjhhxgcfanlhzlkc", VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_1S-JRBHAMZhpJ_VSd2teyw_HKfniKC7", VITE_SUPABASE_URL: "https://jobopjhhxgcfanlhzlkc.supabase.co", VITE_SUPABASE_ANON_KEY: "sb_publishable_1S-JRBHAMZhpJ_VSd2teyw_HKfniKC7", MODE: "production", BASE_URL: "/", DEV: false, PROD: true, SSR: false };
 
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.1";
 
 // src/lib/mcp/tools/list-colaboradores.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.1";
 
 // src/lib/mcp/supabase-client.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.110.0";
@@ -97,7 +97,7 @@ var list_colaboradores_default = defineTool({
 });
 
 // src/lib/mcp/tools/get-colaborador.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z2 } from "npm:zod@^4.4.3";
 var get_colaborador_default = defineTool2({
   name: "get_colaborador",
@@ -135,7 +135,7 @@ var get_colaborador_default = defineTool2({
 });
 
 // src/lib/mcp/tools/list-terceiros.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z3 } from "npm:zod@^4.4.3";
 var list_terceiros_default = defineTool3({
   name: "list_terceiros",
@@ -167,7 +167,7 @@ var list_terceiros_default = defineTool3({
 });
 
 // src/lib/mcp/tools/list-catalog.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z4 } from "npm:zod@^4.4.3";
 var list_catalog_default = defineTool4({
   name: "list_catalog",
@@ -202,7 +202,7 @@ var list_catalog_default = defineTool4({
 });
 
 // src/lib/mcp/tools/get-effective-access.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z5 } from "npm:zod@^4.4.3";
 var get_effective_access_default = defineTool5({
   name: "get_effective_access",
@@ -227,7 +227,7 @@ var get_effective_access_default = defineTool5({
 });
 
 // src/lib/mcp/tools/list-iam-queue.ts
-import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z6 } from "npm:zod@^4.4.3";
 var list_iam_queue_default = defineTool6({
   name: "list_iam_queue",
@@ -261,7 +261,7 @@ var list_iam_queue_default = defineTool6({
 });
 
 // src/lib/mcp/tools/approve-iam-item.ts
-import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z7 } from "npm:zod@^4.4.3";
 var approve_iam_item_default = defineTool7({
   name: "approve_iam_item",
@@ -293,7 +293,7 @@ var approve_iam_item_default = defineTool7({
 });
 
 // src/lib/mcp/tools/request-access.ts
-import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z8 } from "npm:zod@^4.4.3";
 var recurso = z8.object({
   tipo: z8.enum(["grupo", "licenca", "app", "sharepoint", "perfil"]).describe("perfil = perfil de acesso; os demais s\xE3o recursos individuais"),
@@ -385,7 +385,7 @@ var request_access_default = defineTool8({
 });
 
 // src/lib/mcp/tools/reset-password.ts
-import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z9 } from "npm:zod@^4.4.3";
 var reset_password_default = defineTool9({
   name: "reset_password",
@@ -412,7 +412,7 @@ var reset_password_default = defineTool9({
 });
 
 // src/lib/mcp/tools/start-jml-event.ts
-import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z10 } from "npm:zod@^4.4.3";
 var start_jml_event_default = defineTool10({
   name: "start_jml_event",
@@ -458,7 +458,7 @@ var start_jml_event_default = defineTool10({
 });
 
 // src/lib/mcp/tools/list-eventos-jml.ts
-import { defineTool as defineTool11 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool11 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z11 } from "npm:zod@^4.4.3";
 var list_eventos_jml_default = defineTool11({
   name: "list_eventos_jml",
@@ -490,7 +490,7 @@ var list_eventos_jml_default = defineTool11({
 });
 
 // src/lib/mcp/tools/list-auditoria.ts
-import { defineTool as defineTool12 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool12 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z12 } from "npm:zod@^4.4.3";
 var list_auditoria_default = defineTool12({
   name: "list_auditoria",
@@ -526,7 +526,7 @@ var list_auditoria_default = defineTool12({
 });
 
 // src/lib/mcp/tools/list-alertas.ts
-import { defineTool as defineTool13 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool13 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z13 } from "npm:zod@^4.4.3";
 var list_alertas_default = defineTool13({
   name: "list_alertas",
@@ -556,7 +556,7 @@ var list_alertas_default = defineTool13({
 });
 
 // src/lib/mcp/tools/get-inbox.ts
-import { defineTool as defineTool14 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool14 } from "npm:@lovable.dev/mcp-js@0.20.1";
 var get_inbox_default = defineTool14({
   name: "get_inbox",
   title: "Caixa de entrada do Hermes",
@@ -573,7 +573,7 @@ var get_inbox_default = defineTool14({
 });
 
 // src/lib/mcp/tools/reviews.ts
-import { defineTool as defineTool15 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool15 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z14 } from "npm:zod@^4.4.3";
 function rpcResult(data, error) {
   if (error) return { content: [{ type: "text", text: error.message }], isError: true };
@@ -731,7 +731,7 @@ var cancelReviewTool = defineTool15({
 });
 
 // src/lib/mcp/tools/governance.ts
-import { defineTool as defineTool16 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool16 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z15 } from "npm:zod@^4.4.3";
 function rpcResult2(data, error) {
   if (error) return { content: [{ type: "text", text: error.message }], isError: true };
@@ -832,7 +832,7 @@ var retryFailedTool = defineTool16({
 });
 
 // src/lib/mcp/tools/run-admin-sql.ts
-import { defineTool as defineTool17 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool17 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z16 } from "npm:zod@^4.4.3";
 var run_admin_sql_default = defineTool17({
   name: "run_admin_sql",
@@ -854,7 +854,7 @@ var run_admin_sql_default = defineTool17({
 });
 
 // src/lib/mcp/tools/apply-migration.ts
-import { defineTool as defineTool18 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool18 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z17 } from "npm:zod@^4.4.3";
 var apply_migration_default = defineTool18({
   name: "apply_migration",
@@ -877,7 +877,7 @@ var apply_migration_default = defineTool18({
 });
 
 // src/lib/mcp/tools/introspect-schema.ts
-import { defineTool as defineTool19 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool19 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z18 } from "npm:zod@^4.4.3";
 var introspect_schema_default = defineTool19({
   name: "introspect_schema",
@@ -921,7 +921,7 @@ function quote(v) {
 }
 
 // src/lib/mcp/tools/invoke-edge-function.ts
-import { defineTool as defineTool20 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool20 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z19 } from "npm:zod@^4.4.3";
 var invoke_edge_function_default = defineTool20({
   name: "invoke_edge_function",
@@ -976,7 +976,7 @@ var invoke_edge_function_default = defineTool20({
 });
 
 // src/lib/mcp/tools/health-check.ts
-import { defineTool as defineTool21 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool21 } from "npm:@lovable.dev/mcp-js@0.20.1";
 function safeMessage(error) {
   if (error instanceof Error) return `${error.name}: ${error.message}`;
   return String(error);
@@ -1027,7 +1027,7 @@ var health_check_default = defineTool21({
 });
 
 // src/lib/mcp/tools/agent-tasks.ts
-import { defineTool as defineTool22 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool22 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z as z20 } from "npm:zod@^4.4.3";
 
 // src/lib/appAnalysis.ts
@@ -1284,5 +1284,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.0/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.1/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
