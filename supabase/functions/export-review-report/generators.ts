@@ -389,17 +389,13 @@ export async function generatePdf(report: ReviewReportData): Promise<Uint8Array>
     { label: "Decidido em", width: 78 }, { label: "Enviado pelo IAM", width: 110 },
   ], decisionRows, 99);
 
-  doc.addPage();
-  addSectionTitle(doc, "Execução pelo IAM", `${report.execution.length} ação(ões) originada(s) por esta revisão`);
   if (report.execution.length) {
+    doc.addPage();
+    addSectionTitle(doc, "Execução pelo IAM", `${report.execution.length} ação(ões) originada(s) por esta revisão`);
     drawTable(doc, [
       { label: "Ação", width: 110 }, { label: "Conta", width: 140 }, { label: "Recurso", width: 125 },
       { label: "Status", width: 70 }, { label: "Resultado", width: 225 }, { label: "Processado em", width: 90 },
     ], report.execution.map((row) => EXECUTION_COLUMNS.map((column) => row[column])), 99);
-  } else {
-    doc.roundedRect(40, 116, doc.page.width - 80, 92, 6).fillAndStroke("#F7FAF9", hex(BORDER));
-    doc.font("Body-Bold").fontSize(11).fillColor(hex(DARK)).text("Nenhuma execução técnica registrada", 60, 137);
-    doc.font("Body").fontSize(9).fillColor(hex(MUTED)).text("Não há ações do IAM vinculadas a esta revisão. As decisões da campanha estão registradas na seção anterior.", 60, 161, { width: 700 });
   }
 
   const range = doc.bufferedPageRange();
