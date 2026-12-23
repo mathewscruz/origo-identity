@@ -2,6 +2,7 @@ import PDFDocument from "npm:pdfkit@0.15.2";
 import ExcelJS from "npm:exceljs@4.4.0";
 import type { DecisionExportRow, ExecutionExportRow } from "../_shared/reviewExport.ts";
 import { BOLD_FONT, REGULAR_FONT } from "./fonts.ts";
+import { ORIGO_LOGO_BASE64 } from "./logo.ts";
 
 export interface ReviewReportData {
   summary: Record<string, string | number>;
@@ -23,6 +24,7 @@ const AMBER = "A15C07";
 const SOURCE = "IAM | Órigo Access & Identity";
 const argb = (color: string) => `FF${color}`;
 const hex = (color: string) => `#${color}`;
+const ORIGO_LOGO_BYTES = Uint8Array.from(atob(ORIGO_LOGO_BASE64), (character) => character.charCodeAt(0));
 
 export const DECISION_COLUMNS = ["Pessoa", "Categoria", "Cargo / empresa", "Área / revalidação", "Perfil / recurso", "Tipo de acesso", "Origem", "Decisão", "Decidido por", "Decidido em", "Enviado pelo IAM em"];
 export const EXECUTION_COLUMNS = ["Ação", "Conta", "Recurso", "Status", "Resultado", "Processado em"];
@@ -149,10 +151,12 @@ export async function generateExcel(report: ReviewReportData): Promise<Uint8Arra
   const summary = workbook.addWorksheet("Resumo executivo", { views: [{ showGridLines: false }] });
   for (let column = 1; column <= 8; column++) summary.getColumn(column).width = 18;
   paintRange(summary, 1, 2, 1, 8, DARK);
-  mergedText(summary, "A1:H1", "ÓRIGO ACCESS & IDENTITY", { size: 11, bold: true, color: { argb: argb(WHITE) } });
-  mergedText(summary, "A2:H2", "EVIDÊNCIA EXECUTIVA DE REVISÃO DE ACESSO", { size: 15, bold: true, color: { argb: argb(WHITE) } });
+  mergedText(summary, "B1:H1", "ÓRIGO ACCESS & IDENTITY", { size: 11, bold: true, color: { argb: argb(WHITE) } });
+  mergedText(summary, "B2:H2", "EVIDÊNCIA EXECUTIVA DE REVISÃO DE ACESSO", { size: 15, bold: true, color: { argb: argb(WHITE) } });
   summary.getRow(1).height = 25;
   summary.getRow(2).height = 32;
+  const logoId = workbook.addImage({ base64: ORIGO_LOGO_BASE64, extension: "png" });
+  summary.addImage(logoId, { tl: { col: 0.15, row: 0.15 }, ext: { width: 42, height: 42 }, editAs: "absolute" });
   mergedText(summary, "A4:H4", String(report.summary["Campanha"]), { size: 17, bold: true, color: { argb: argb(DARK) } });
   mergedText(summary, "A5:H5", `${report.summary["Tipo"]} · ${report.summary["Aplicação"]} · ${report.summary["Status"]}`, { size: 10, color: { argb: argb(MUTED) } });
   summary.getRow(4).height = 30;
@@ -273,7 +277,8 @@ function drawTable(doc: PdfDoc, columns: TableColumn[], rows: string[][], startY
 }
 
 function addSectionTitle(doc: PdfDoc, title: string, subtitle: string) {
-  doc.font("Body-Bold").fontSize(7).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY · EVIDÊNCIA DE AUDITORIA", 40, 23);
+  doc.image(ORIGO_LOGO_BYTES, 40, 15, { width: 20, height: 20 });
+  doc.font("Body-Bold").fontSize(7).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY · EVIDÊNCIA DE AUDITORIA", 68, 23);
   doc.font("Body-Bold").fontSize(17).fillColor(hex(DARK)).text(title, 40, 43, { width: 650 });
   doc.font("Body").fontSize(8).fillColor(hex(MUTED)).text(subtitle, 40, 68, { width: 720 });
   doc.moveTo(40, 86).lineTo(doc.page.width - 40, 86).lineWidth(1).strokeColor(hex(BRAND)).stroke();
@@ -297,7 +302,8 @@ function drawMetadata(doc: PdfDoc, label: string, value: string | number, x: num
 function drawExecutiveSummary(doc: PdfDoc, report: ReviewReportData) {
   const width = doc.page.width - 80;
   doc.rect(0, 0, doc.page.width, 7).fill(hex(BRAND));
-  doc.font("Body-Bold").fontSize(11).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY", 40, 25);
+  doc.image(ORIGO_LOGO_BYTES, 40, 18, { width: 32, height: 32 });
+  doc.font("Body-Bold").fontSize(11).fillColor(hex(BRAND)).text("ÓRIGO ACCESS & IDENTITY", 82, 28);
   doc.font("Body-Bold").fontSize(20).fillColor(hex(DARK)).text(String(report.summary["Campanha"]), 40, 61, {
     width: doc.page.width - 100, height: 45, ellipsis: true, lineGap: 1,
   });
